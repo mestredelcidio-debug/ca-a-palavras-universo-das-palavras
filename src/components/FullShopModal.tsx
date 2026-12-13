@@ -11,7 +11,7 @@ import { ShopItemArtwork, SHOP_COSMIC_HERO_IMAGE } from './ShopItemArtwork';
 import { COIN_PACKS } from '../data/coinPacks';
 
 type ShopCategory = 'destaques' | 'itens' | 'avatares' | 'temas' | 'moedas';
-type PurchaseCategory = 'powerup' | 'mode' | 'theme' | 'avatar';
+type PurchaseCategory = 'powerup' | 'mode' | 'theme' | 'avatar' | 'bundle';
 
 interface ShopPurchase {
   id: string;
