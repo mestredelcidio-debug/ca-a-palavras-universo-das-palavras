@@ -1,10 +1,12 @@
 import { getPlanetEarthMissionByLevel } from './planetEarthMissions';
+import { getPlanetNatureMissionByLevel } from './planetNatureMissions';
 
 /**
  * BANCO MESTRE DE PALAVRAS DO UNIVERSO DAS PALAVRAS
  * - Pools independentes para os 15 Modos Especiais.
  * - As primeiras 256 fases espaciais preservam sua sequência original de 1.536 palavras únicas.
- * - As fases 257–356 usam as 100 missões exclusivas do Planeta Terra em planetEarthMissions.ts.
+ * - As fases 257–356 usam as 100 missões exclusivas do Planeta Terra.
+ * - As fases 357–456 usam as 100 missões exclusivas de Natureza.
  */
 
 export const SPECIAL_MODE_WORD_POOLS: Record<number, string[]> = {
@@ -1643,6 +1645,9 @@ export function getWordsForLevel(
   const safeLevel = Math.max(1, Math.floor(levelNumber));
   const earthMission = getPlanetEarthMissionByLevel(safeLevel);
   if (earthMission) return [...earthMission.words];
+
+  const natureMission = getPlanetNatureMissionByLevel(safeLevel);
+  if (natureMission) return [...natureMission.words];
 
   const total = CAMPAIGN_WORDS.length;
   const catalogMissionCount = Math.ceil(total / count);
