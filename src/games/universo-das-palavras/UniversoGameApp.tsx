@@ -20,7 +20,6 @@ import { isGiftAvailableToday } from '../../data/dailyGifts';
 import { GAME_MODES, GameModeDefinition, ConsumableItem } from '../../data/gameModes';
 import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
-import { ArrowLeft, Gamepad2, Home } from 'lucide-react';
 
 const GLOBAL_MISSIONS_KEY = 'caca_palavras_global_missions_v2';
 const CHAPTER_MISSIONS_KEY = 'caca_palavras_chapter_missions_v2';
@@ -56,11 +55,7 @@ function loadClaimedChapters(): number[] {
   return [1];
 }
 
-interface UniversoGameAppProps {
-  onBackToPortal: () => void;
-}
-
-export const UniversoGameApp: React.FC<UniversoGameAppProps> = ({ onBackToPortal }) => {
+export const UniversoGameApp: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>(() => loadUserProfile());
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [globalMissions, setGlobalMissions] = useState<Mission[]>(() => loadSavedGlobalMissions());
@@ -435,26 +430,6 @@ export const UniversoGameApp: React.FC<UniversoGameAppProps> = ({ onBackToPortal
           background: `radial-gradient(circle at 50% 15%, transparent 15%, rgba(10, 15, 30, 0.75) 85%)`
         }}
       />
-
-      {/* TOP PORTAL NAVIGATION BAR (Allows returning to DECIX GAMES portal at any time) */}
-      <div className="relative z-30 w-full bg-slate-950/80 backdrop-blur-md border-b border-white/10 px-4 py-2 flex items-center justify-between">
-        <button
-          onClick={onBackToPortal}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-cyan-400 hover:text-cyan-300 text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Voltar ao Portal DECIX</span>
-        </button>
-
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] font-bold text-white uppercase tracking-wider hidden sm:inline">
-            DECIX GAMES · Caça-Palavras
-          </span>
-          <span className="text-[10px] px-2 py-0.5 rounded-md bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-mono">
-            Nível {profile.currentLevel || 1}
-          </span>
-        </div>
-      </div>
 
       {/* MAIN CONTAINER */}
       <div className="relative z-10 w-full max-w-md flex-1 flex flex-col items-center justify-between p-2 sm:p-4">
