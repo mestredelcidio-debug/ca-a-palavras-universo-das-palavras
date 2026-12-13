@@ -1,0 +1,30 @@
+name: Qualidade do Universo das Palavras
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependências
+        run: npm install --no-package-lock
+      - name: Testar as 456 fases e o salvamento
+        run: npm run test:campaign
+      - name: Verificar TypeScript
+        run: npm run lint
+      - name: Gerar versão de produção
+        run: npm run build
