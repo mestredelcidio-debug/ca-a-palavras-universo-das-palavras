@@ -255,7 +255,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   Percurso da Campanha
                 </span>
                 <span className="text-[10px] font-bold text-slate-600">
-                  Fases {chapter.startLevel} a {chapter.endLevel} (30 Fases)
+                  Fases {chapter.startLevel} a {chapter.endLevel} ({chapter.endLevel - chapter.startLevel + 1} Fases)
                 </span>
               </div>
 
