@@ -56,7 +56,7 @@ export function loadUserProfile(): UserProfile {
       return {
         ...DEFAULT_PROFILE,
         ...parsed,
-        currentLevel: Math.min(356, Math.max(1, Number(parsed.currentLevel) || 1)),
+        currentLevel: Math.min(456, Math.max(1, Number(parsed.currentLevel) || 1)),
         chapterBackgrounds: parsed.chapterBackgrounds || {},
         bgMode: parsed.bgMode || 'nature',
         activeNatureBg: parsed.activeNatureBg || 'floresta',
