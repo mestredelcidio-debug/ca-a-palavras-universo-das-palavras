@@ -1,6 +1,7 @@
 import { CATEGORIES, getCategoryById } from '../data/categories';
 import { getWordsForLevel } from '../data/universeWordBank';
 import { getPlanetEarthMissionByLevel } from '../data/planetEarthMissions';
+import { getPlanetNatureMissionByLevel } from '../data/planetNatureMissions';
 import { GAME_MODES } from '../data/gameModes';
 import { CellPos, Difficulty, PlacedWord, PuzzleData } from '../types/game';
 import { getRandomFillerLetter, normalizePtBr, getWordLetters, normalizePtBrChar } from './text';
@@ -90,7 +91,8 @@ export function generatePuzzle(
 
   const modeDef = specialModeId ? GAME_MODES.find(m => m.id === specialModeId) : null;
   const earthMission = getPlanetEarthMissionByLevel(effectiveLevel);
-  const displayTitle = modeDef ? modeDef.name : earthMission?.title || category.title;
+  const natureMission = getPlanetNatureMissionByLevel(effectiveLevel);
+  const displayTitle = modeDef ? modeDef.name : natureMission?.title || earthMission?.title || category.title;
   const freshWords = getWordsForLevel(categoryId, effectiveLevel, 6, specialModeId);
 
   // Aumenta a grade somente quando a missão contém palavras maiores que 9 letras.
