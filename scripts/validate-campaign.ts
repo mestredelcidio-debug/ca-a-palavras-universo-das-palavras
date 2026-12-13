@@ -8,6 +8,8 @@ import { generatePuzzle } from '../src/utils/puzzleGenerator.ts';
 import { getWordLetters, normalizePtBr, normalizePtBrChar } from '../src/utils/text.ts';
 import { DEFAULT_PROFILE, loadUserProfile, saveUserProfile } from '../src/utils/storage.ts';
 import { AVATARS } from '../src/data/themes.ts';
+import { GAME_MODES } from '../src/data/gameModes.ts';
+import { IN_GAME_POWERUPS } from '../src/data/inGamePowerups.ts';
 
 const TOTAL_LEVELS = 456;
 assert.equal(getWordLetters('EL NIÑO').length, 6, 'A letra ñ deve ser preservada no tabuleiro');
@@ -173,3 +175,25 @@ console.log(
   maxGridSize +
   '; backup local recuperado; três mundos e progressão conferidos.'
 );
+
+
+// Auditoria dos 15 consumíveis: catálogo, preços, inventário e efeitos anunciados.
+assert.equal(GAME_MODES.length, 15, 'O catálogo deve manter os 15 modos especiais');
+const modeConsumables = GAME_MODES.flatMap(mode => mode.consumableItem ? [mode.consumableItem] : []);
+assert.equal(modeConsumables.length, 10, 'Devem existir exatamente 10 consumíveis exclusivos de modos');
+assert.equal(IN_GAME_POWERUPS.length, 5, 'Devem existir exatamente 5 itens gerais');
+const allConsumableIds = [...IN_GAME_POWERUPS, ...modeConsumables].map(item => item.id);
+assert.equal(new Set(allConsumableIds).size, 15, 'Os 15 consumíveis devem ter IDs únicos');
+assert.ok(GAME_MODES.filter(mode => !mode.consumableItem).length === 5, 'Cinco modos devem permanecer sem item exclusivo');
+
+const fullShopSource = readFileSync('src/components/FullShopModal.tsx', 'utf8');
+assert.ok(fullShopSource.includes('GAME_MODES.flatMap'), 'A loja deve obter os itens exclusivos diretamente dos modos');
+assert.ok(fullShopSource.includes('IN_GAME_POWERUPS.map'), 'A loja deve obter os itens gerais do catálogo oficial');
+assert.ok(gameViewSource.includes('onUseConsumable(activeMode.consumableItem)'), 'O uso de item de modo deve ser validado pelo inventário');
+assert.ok(gameViewSource.includes('onUsePowerup(powerup)'), 'O uso de item geral deve ser validado pelo inventário');
+assert.ok(gameApp.includes('ownedShopItems: {'), 'O inventário deve persistir a quantidade de itens');
+assert.ok(gameApp.includes('[itemId]: currentQuantity - 1'), 'Cada uso deve consumir uma unidade do inventário');
+assert.ok(gameApp.includes('[item.id]: ((prev.ownedShopItems || {})[item.id] || 0) + 1'), 'Cada compra deve adicionar uma unidade ao inventário');
+assert.ok(gameViewSource.includes('setTimeout(() => setGlassesActive(false), 60000)'), 'Óculos Mágico deve durar 60 segundos');
+assert.ok(gameViewSource.includes('setShieldActive(true);\n        setDefeatModalOpen(false);'), 'O item de Sobrevivência deve ativar o escudo');
+assert.ok(gameViewSource.includes('setTimeout(() => setRadarHighlightedCell(null), 8000)'), 'O Dicionário Rápido deve destacar a primeira letra por 8 segundos');

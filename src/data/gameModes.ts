@@ -275,7 +275,7 @@ export const GAME_MODES: GameModeDefinition[] = [
     consumableItem: {
       id: 'tempo_extra_fase',
       name: 'Tempo Extra por Fase (+15s)',
-      description: 'Adiciona +15s ao tempo total e +2s por palavra para bater o recorde.',
+      description: 'Adiciona 15 segundos ao tempo total da partida.',
       priceBRL: 'Anúncio',
       coinsCost: 30,
       iconName: 'Clock'
@@ -341,7 +341,7 @@ export const GAME_MODES: GameModeDefinition[] = [
     consumableItem: {
       id: 'dicionario_rapido',
       name: 'Dicionário Rápido',
-      description: 'Traduz a dica instantaneamente e destaca a primeira letra na grade.',
+      description: 'Ativa a indicação visual do idioma e destaca a primeira letra da próxima palavra por 8 segundos.',
       priceBRL: 'Anúncio',
       coinsCost: 30,
       iconName: 'Book'
@@ -539,7 +539,7 @@ export const GAME_MODES: GameModeDefinition[] = [
     consumableItem: {
       id: 'bonus_chefao_30s',
       name: '+30s Contra o Chefão',
-      description: 'Adiciona +30 segundos imediatos e revela 2 palavras difíceis do chefão.',
+      description: 'Adiciona 30 segundos imediatos ao tempo da batalha contra o chefão.',
       priceBRL: 'Anúncio',
       coinsCost: 60,
       iconName: 'Award'

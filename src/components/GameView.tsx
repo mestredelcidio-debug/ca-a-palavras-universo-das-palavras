@@ -685,7 +685,7 @@ export const GameView: React.FC<GameViewProps> = ({
         break;
       case 3:
         setGlassesActive(true);
-        setTimeout(() => setGlassesActive(false), 30000);
+        setTimeout(() => setGlassesActive(false), 60000);
         break;
       case 5:
         setBombDisarmed(true);
@@ -698,12 +698,19 @@ export const GameView: React.FC<GameViewProps> = ({
         setTimeRemaining(prev => prev + 15);
         setDefeatModalOpen(false);
         break;
-      case 9:
+      case 9: {
         setDictionaryActive(true);
+        const nextWord = puzzle.words.find(word => !foundWords.has(word.cleanDisplay));
+        if (nextWord?.path[0]) {
+          setRadarHighlightedCell(nextWord.path[0]);
+          setTimeout(() => setRadarHighlightedCell(null), 8000);
+        }
         onUseHint();
         break;
+      }
       case 10:
         setLives(3);
+        setShieldActive(true);
         setDefeatModalOpen(false);
         break;
       case 12:
