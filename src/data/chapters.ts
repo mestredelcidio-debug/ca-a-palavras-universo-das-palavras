@@ -502,6 +502,20 @@ const ACTIVE_BASE_CHAPTERS = [
     bgGradient: 'from-emerald-900 via-teal-950 to-slate-950',
     accentColor: '#34d399',
     iconName: 'Globe'
+  },
+  {
+    id: 11,
+    title: 'Mundo 3',
+    subtitle: 'Natureza',
+    biome: 'Ecologia, biomas & vida vegetal',
+    description: 'Explore ecossistemas, florestas, plantas, fungos, algas, ciclos naturais e conservação.',
+    startLevel: 357,
+    endLevel: 456,
+    rewardCoins: 2200,
+    themeCategory: 'natureza',
+    bgGradient: 'from-green-900 via-emerald-950 to-slate-950',
+    accentColor: '#84cc16',
+    iconName: 'Trees'
   }
 ];
 
