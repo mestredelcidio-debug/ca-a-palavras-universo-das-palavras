@@ -36,6 +36,7 @@ import { CellPos, Difficulty, PlacedWord, PuzzleData } from '../types/game';
 import { normalizePtBr } from '../utils/text';
 import { GameModeDefinition, ConsumableItem } from '../data/gameModes';
 import { IN_GAME_POWERUPS, InGamePowerup } from '../data/inGamePowerups';
+import { AVATARS } from '../data/themes';
 import { TropicalPartyParticles, TropicalParticle } from './TropicalPartyParticles';
 import { playWordFoundChime, playHintSparkle, playLetterTick } from '../utils/audio';
 import { MatchFooterAd } from './MatchFooterAd';
@@ -52,6 +53,8 @@ interface GameViewProps {
   onLevelComplete: (level: number, time: number) => void;
   onUseHint: () => void;
   onUseConsumable?: (item: ConsumableItem) => boolean;
+  currentAvatar: string;
+  onAvatarReward: (coins: number) => void;
 }
 
 export const GameView: React.FC<GameViewProps> = ({
@@ -65,12 +68,17 @@ export const GameView: React.FC<GameViewProps> = ({
   onOpenSettings,
   onLevelComplete,
   onUseHint,
-  onUseConsumable
+  onUseConsumable,
+  currentAvatar,
+  onAvatarReward
 }) => {
   const gridSize = puzzle.grid.length;
   const gridData = puzzle.grid;
 
   const [foundWords, setFoundWords] = useState<Set<string>>(new Set());
+  const [avatarPromptOpen, setAvatarPromptOpen] = useState(false);
+  const [avatarAbilityUsed, setAvatarAbilityUsed] = useState(false);
+  const equippedAvatar = AVATARS.find(avatar => avatar.id === currentAvatar) || AVATARS[0];
   const [foundPaths, setFoundPaths] = useState<{ word: string; path: CellPos[]; color: string }[]>([]);
 
   // Drag selection state
@@ -574,6 +582,59 @@ export const GameView: React.FC<GameViewProps> = ({
     setCurrentWordSpelled('');
   };
 
+  // Avatar powers are available only for the currently equipped avatar and once per mission.
+  const handleActivateAvatarPower = () => {
+    if (!equippedAvatar || avatarAbilityUsed) return;
+    const target = puzzle.words.find(word => !foundWords.has(word.cleanDisplay));
+    setAvatarAbilityUsed(true);
+    setAvatarPromptOpen(false);
+    playHintSparkle(soundEnabled, 0.9);
+
+    switch (equippedAvatar.id) {
+      case 'capivara':
+      case 'boto':
+      case 'androide_cristal':
+      case 'engenheira_orbital':
+        if (target?.path[0]) setRadarHighlightedCell(target.path[0]);
+        setTimeout(() => setRadarHighlightedCell(null), 9000);
+        break;
+      case 'tucano':
+      case 'cientista_quantica':
+      case 'druida_nebular':
+        if (target) setCompassClue(target.cleanDisplay);
+        break;
+      case 'arara':
+      case 'mago_cosmico':
+      case 'assassino_vazio':
+      case 'cavaleiro_vazio':
+        setRayXActive(true);
+        setTimeout(() => setRayXActive(false), 12000);
+        break;
+      case 'onca':
+      case 'comandante_estelar':
+        setTimeRemaining(previous => previous + 15);
+        break;
+      case 'nomade_estelar':
+        setTimeRemaining(previous => previous + 20);
+        break;
+      case 'preguica':
+      case 'cavaleira_estelar':
+      case 'guerreiro_fenix':
+      case 'tita_runas':
+        setShieldActive(true);
+        if (['cavaleira_estelar', 'guerreiro_fenix'].includes(equippedAvatar.id)) setLives(3);
+        break;
+      case 'rei_celestial':
+        onAvatarReward(25);
+        break;
+      case 'corsario_galactico':
+        onAvatarReward(15);
+        break;
+      default:
+        if (target?.path[0]) setRadarHighlightedCell(target.path[0]);
+    }
+  };
+
   // Consume Mode Power-Up Action
   const handleUseModeConsumable = () => {
     if (!activeMode) return;
@@ -743,6 +804,15 @@ export const GameView: React.FC<GameViewProps> = ({
           )}
         </div>
 
+        <button
+          onClick={() => !avatarAbilityUsed && setAvatarPromptOpen(true)}
+          disabled={avatarAbilityUsed}
+          className="flex items-center gap-1 rounded-full border border-amber-300/50 bg-slate-950/80 px-2 py-1 text-[9px] font-black text-amber-200 shadow-lg disabled:opacity-50"
+          title={avatarAbilityUsed ? 'Habilidade já utilizada nesta missão' : equippedAvatar.powerName}
+        >
+          <img src={equippedAvatar.imagePath} alt="" className="h-7 w-7 rounded-full object-cover" />
+          <span className="hidden sm:inline">{avatarAbilityUsed ? 'PODER USADO' : 'PODER'}</span>
+        </button>
         <CoinPill coins={coins} onOpenRewardBoxes={() => {}} />
       </header>
 
@@ -1123,6 +1193,24 @@ export const GameView: React.FC<GameViewProps> = ({
 
       {/* 6. BANNER DE ANÚNCIO NO RODAPÉ DA PARTIDA */}
       <MatchFooterAd />
+
+      {avatarPromptOpen && equippedAvatar && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+          <div className="w-full max-w-sm rounded-3xl border border-amber-300/50 bg-slate-950 p-5 text-center text-white shadow-2xl">
+            <img src={equippedAvatar.imagePath} alt={equippedAvatar.name} className="mx-auto mb-3 h-24 w-24 rounded-2xl border-2 border-amber-300/60 object-cover shadow-lg" />
+            <p className="text-[10px] font-black uppercase tracking-[.2em] text-amber-300">Habilidade especial do avatar</p>
+            <h3 className="mt-1 text-xl font-black">{equippedAvatar.name}</h3>
+            <p className="mt-2 text-sm font-bold text-cyan-200">{equippedAvatar.powerName}</p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300">{equippedAvatar.powerDescription}</p>
+            <p className="mt-3 text-[10px] font-bold text-amber-200/80">Pode ser usada uma vez por missão.</p>
+            <p className="mt-3 text-sm font-black">Deseja usar a habilidade agora?</p>
+            <div className="mt-4 flex gap-2">
+              <button onClick={() => setAvatarPromptOpen(false)} className="flex-1 rounded-xl bg-white/10 px-3 py-3 text-xs font-black text-white hover:bg-white/20">AGORA NÃO</button>
+              <button onClick={handleActivateAvatarPower} className="flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-3 text-xs font-black text-slate-950 shadow-lg hover:brightness-110">USAR PODER</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* DEFEAT / EMERGENCY MONETIZATION MODAL */}
       {defeatModalOpen && activeMode && (
