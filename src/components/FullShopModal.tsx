@@ -8,6 +8,7 @@ import { IN_GAME_POWERUPS } from '../data/inGamePowerups';
 import { GAME_MODES } from '../data/gameModes';
 import { THEMES, AVATARS } from '../data/themes';
 import { ShopItemArtwork, SHOP_COSMIC_HERO_IMAGE } from './ShopItemArtwork';
+import { COIN_PACKS } from '../data/coinPacks';
 
 type ShopCategory = 'destaques' | 'itens' | 'avatares' | 'temas' | 'moedas';
 type PurchaseCategory = 'powerup' | 'mode' | 'theme' | 'avatar';
@@ -187,7 +188,76 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
               </section>
             )}
             <div className="mb-3 flex items-center justify-between"><div><h3 className="text-base font-black text-white sm:text-lg">{tabs.find(t => t.id === category)?.label} da Loja</h3><p className="text-[10px] text-indigo-100/55">{category === 'destaques' ? 'Seleção especial para exploradores' : category === 'moedas' ? 'Recompensas de moedas' : 'Escolha seu próximo item'}</p></div><span className="rounded-full border border-cyan-300/20 bg-cyan-950/40 px-3 py-1 text-[10px] font-bold text-cyan-200">SALDO: {money(coins)} ¢</span></div>
-            {category === 'moedas' ? <div className="rounded-2xl border border-amber-300/20 bg-slate-950/60 p-5 text-center"><div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300"><Coins size={34}/></div><h3 className="text-lg font-black">Recompensas por anúncios</h3><p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-slate-300">Os anúncios recompensados só liberam moedas após confirmação do SDK nativo. A integração Android ainda precisa ser instalada e validada; por enquanto, use a Central de Recompensas para consultar a disponibilidade.</p></div> : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{visibleItems.map(renderItem)}</div>}
+            {category === 'moedas' ? (
+              <section className="space-y-4">
+                <div className="rounded-2xl border border-amber-300/25 bg-gradient-to-r from-[#21133e] via-[#111a3d] to-[#102b43] p-4 sm:p-5">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <span className="text-[9px] font-black tracking-[.22em] text-amber-200">CENTRAL DE RECARGA</span>
+                      <h3 className="mt-1 text-xl font-black text-white sm:text-2xl">Escolha seu pacote de moedas</h3>
+                      <p className="mt-1 max-w-2xl text-xs leading-relaxed text-indigo-100/75">Todos os pacotes incluem moedas e bônus extras. Quanto maior o pacote, maior a quantidade de recursos e personagens desbloqueáveis.</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 rounded-xl border border-amber-300/30 bg-black/25 px-3 py-2 text-amber-200">
+                      <Coins size={22}/><div><p className="text-[9px] font-bold uppercase tracking-wider text-amber-100/60">Seu saldo</p><p className="text-lg font-black">{money(coins)} moedas</p></div>
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {COIN_PACKS.map((pack) => {
+                    const packAvatars = pack.avatarIds.map(id => AVATARS.find(avatar => avatar.id === id)).filter(Boolean);
+                    const featuredPack = pack.featured === true;
+                    return (
+                      <article key={pack.id} className={`relative flex flex-col overflow-hidden rounded-2xl border p-4 shadow-[0_8px_28px_rgba(0,0,0,.3)] ${featuredPack ? 'border-amber-300/60 bg-gradient-to-b from-[#38214f] via-[#171535] to-[#090d20] ring-1 ring-amber-300/20' : 'border-cyan-300/20 bg-gradient-to-b from-indigo-950/90 via-slate-950 to-[#080b20]'}`}>
+                        {pack.ribbon && <span className="absolute right-3 top-3 rounded-full border border-amber-200/35 bg-amber-300/15 px-2.5 py-1 text-[9px] font-black tracking-wider text-amber-200">{pack.ribbon}</span>}
+                        <div className="mb-3">
+                          <p className="text-[9px] font-black tracking-[.2em] text-cyan-200/75">PACOTE {pack.number}</p>
+                          <h4 className="mt-1 pr-20 text-lg font-black leading-tight text-white">{pack.name}</h4>
+                          <p className="mt-1 min-h-8 text-[11px] leading-relaxed text-indigo-100/65">{pack.description}</p>
+                        </div>
+                        <div className="rounded-xl border border-amber-300/20 bg-amber-300/[.07] px-3 py-3">
+                          <div className="flex items-end justify-between gap-2">
+                            <div><p className="text-[9px] font-bold uppercase tracking-wider text-amber-100/65">Você recebe</p><p className="text-2xl font-black tabular-nums text-amber-300">{money(pack.coins)}</p><p className="text-[10px] font-bold text-amber-100/70">MOEDAS CÓSMICAS</p></div>
+                            <div className="text-right"><p className="text-[9px] font-bold uppercase tracking-wider text-indigo-100/50">Preço sugerido</p><p className="text-xl font-black text-white">{pack.priceLabel}</p></div>
+                          </div>
+                        </div>
+                        <div className="mt-3 flex-1 space-y-3">
+                          <div>
+                            <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-cyan-100"><Gift size={13}/> Itens de bônus</p>
+                            <ul className="space-y-1">
+                              {pack.bonusItems.map(item => <li key={item.itemId} className="flex items-center justify-between gap-2 text-[10px] text-indigo-100/80"><span>{item.label}</span><span className="shrink-0 rounded-md bg-cyan-300/10 px-1.5 py-0.5 font-black text-cyan-200">×{item.quantity}</span></li>)}
+                            </ul>
+                          </div>
+                          <div>
+                            <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-fuchsia-100"><UserRound size={13}/> Personagens incluídos ({packAvatars.length})</p>
+                            <div className="flex flex-wrap gap-2">
+                              {packAvatars.map(avatar => (
+                                <div key={avatar!.id} title={avatar!.name} className="flex items-center gap-1.5 rounded-lg border border-fuchsia-300/20 bg-fuchsia-300/[.07] py-1 pl-1 pr-2">
+                                  <div className="h-8 w-8 overflow-hidden rounded-md border border-fuchsia-200/30 bg-slate-950">
+                                    <ShopItemArtwork id={avatar!.id} category="avatar" name={avatar!.name} imagePath={avatar!.imagePath} imageIndex={avatar!.imageIndex}/>
+                                  </div>
+                                  <span className="max-w-[88px] text-[9px] font-bold leading-tight text-fuchsia-100/90">{avatar!.name}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-4 border-t border-white/10 pt-3">
+                          <button type="button" disabled className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-700/70 px-4 py-3 text-[10px] font-black tracking-wider text-slate-300 opacity-80"><ShoppingBag size={14}/> PAGAMENTO EM CONFIGURAÇÃO</button>
+                          <p className="mt-1.5 text-center text-[9px] leading-relaxed text-slate-400">Compra será habilitada após integração e validação do pagamento na loja do aplicativo.</p>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+                <div className="rounded-xl border border-cyan-300/15 bg-cyan-950/25 p-3 text-[10px] leading-relaxed text-cyan-100/70">
+                  <strong className="text-cyan-100">Importante:</strong> os oito pacotes e seus preços são a proposta comercial exibida no catálogo. A compra com dinheiro real ainda não é processada: o projeto não possui integração de cobrança Google Play Billing configurada.
+                </div>
+                <div className="rounded-xl border border-slate-500/20 bg-slate-950/50 p-4">
+                  <div className="flex items-center gap-2"><Gift size={17} className="text-emerald-300"/><h4 className="text-sm font-black text-white">Moedas grátis por anúncios</h4></div>
+                  <p className="mt-1 text-[10px] leading-relaxed text-slate-300">As recompensas por anúncios continuam separadas dos pacotes pagos. Elas só serão creditadas após a confirmação do SDK nativo de anúncios.</p>
+                </div>
+              </section>
+            ) : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{visibleItems.map(renderItem)}</div>}
           </main>
         </div>
         <footer className="relative flex items-center justify-between border-t border-cyan-300/15 bg-black/30 px-4 py-2.5 text-[10px] text-indigo-100/60 sm:px-6"><span className="flex items-center gap-1.5"><Sparkles size={13} className="text-fuchsia-300"/> Universo das Palavras · Loja Premium</span><span className="hidden sm:inline">Seus itens e moedas ficam salvos no seu progresso.</span><button onClick={onClose} className="rounded-lg bg-white/10 px-3 py-1.5 font-bold text-white hover:bg-white/20">Voltar ao jogo</button></footer>
