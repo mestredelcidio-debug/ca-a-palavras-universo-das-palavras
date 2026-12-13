@@ -130,8 +130,11 @@ fakeStorage.setItem(
 );
 assert.equal(loadUserProfile().currentLevel, 456, 'O limite de campanha salvo deve ser 456');
 
-// Auditoria dos 20 avatares: catálogo, arquivos SVG, poderes e integrações.
+// Auditoria dos 20 avatares: catálogo, atlas cinematográfico, poderes e integrações.
 assert.equal(AVATARS.length, 20, 'A loja deve disponibilizar exatamente 20 avatares');
+const avatarAtlas = readFileSync('public/avatars/cinematic-atlas.webp');
+assert.equal(avatarAtlas.subarray(0, 4).toString(), 'RIFF', 'Atlas de avatares não é um WebP válido');
+assert.equal(avatarAtlas.subarray(8, 12).toString(), 'WEBP', 'Atlas de avatares não é um WebP válido');
 assert.equal(new Set(AVATARS.map(avatar => avatar.id)).size, AVATARS.length, 'Há IDs de avatares duplicados');
 const gameViewSource = readFileSync('src/components/GameView.tsx', 'utf8');
 const shopSource = readFileSync('src/components/FullShopModal.tsx', 'utf8');
@@ -139,8 +142,8 @@ for (const avatar of AVATARS) {
   assert.ok(avatar.name.trim(), 'Avatar sem nome: ' + avatar.id);
   assert.ok(avatar.powerName.trim() && avatar.powerDescription.trim(), 'Avatar sem habilidade: ' + avatar.id);
   assert.ok(gameViewSource.includes("'" + avatar.id + "'"), 'Habilidade sem tratamento no jogo: ' + avatar.id);
-  const svg = readFileSync('public' + avatar.imagePath, 'utf8');
-  assert.ok(svg.includes('<svg') && svg.includes('viewBox'), 'Retrato SVG inválido: ' + avatar.imagePath);
+  assert.equal(avatar.imagePath, '/avatars/cinematic-atlas.webp', 'Avatar sem atlas cinematográfico: ' + avatar.id);
+  assert.ok(Number.isInteger(avatar.imageIndex) && avatar.imageIndex >= 0 && avatar.imageIndex < 20, 'Índice visual inválido: ' + avatar.id);
 }
 assert.ok(shopSource.includes('AVATARS.map'), 'A loja não está renderizando o catálogo de avatares');
 assert.ok(shopSource.includes('item.imagePath'), 'A loja não exibe o retrato do avatar');

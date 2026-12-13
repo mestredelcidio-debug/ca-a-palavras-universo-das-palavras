@@ -836,7 +836,7 @@ export const GameView: React.FC<GameViewProps> = ({
           className="flex items-center gap-1 rounded-full border border-amber-300/50 bg-slate-950/80 px-2 py-1 text-[9px] font-black text-amber-200 shadow-lg disabled:opacity-50"
           title={avatarAbilityUsed ? 'Habilidade já utilizada nesta missão' : equippedAvatar.powerName}
         >
-          <img src={equippedAvatar.imagePath} alt="" className="h-7 w-7 rounded-full object-cover" />
+          <span aria-hidden="true" className="h-7 w-7 shrink-0 rounded-full border border-amber-200/60 bg-no-repeat" style={{ backgroundImage: `url(${equippedAvatar.imagePath})`, backgroundSize: '500% 400%', backgroundPosition: `${(equippedAvatar.imageIndex % 5) * 25}% ${Math.floor(equippedAvatar.imageIndex / 5) * (100 / 3)}%` }} />
           <span className="hidden sm:inline">{avatarAbilityUsed ? 'PODER USADO' : 'PODER'}</span>
         </button>
         <CoinPill coins={coins} onOpenRewardBoxes={() => {}} />

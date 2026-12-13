@@ -64,7 +64,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   }));
   const avatars = AVATARS.map(item => ({
     id: item.id, name: item.name, description: item.description, cost: item.price,
-    icon: UserRound, category: 'avatar' as const, detail: `${item.powerName}: ${item.powerDescription}`, tag: `${item.rarity} · AVATAR`, imagePath: item.imagePath
+    icon: UserRound, category: 'avatar' as const, detail: `${item.powerName}: ${item.powerDescription}`, tag: `${item.rarity} · AVATAR`, imagePath: item.imagePath, imageIndex: item.imageIndex
   }));
   const allItems = [...powerups, ...modeItems];
 
@@ -94,9 +94,9 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
       <article key={item.id} className="group relative overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-b from-indigo-950/95 via-slate-950 to-[#080b20] p-3 shadow-[0_8px_25px_rgba(0,0,0,.35)] transition hover:border-cyan-300/60 hover:shadow-[0_0_22px_rgba(34,211,238,.18)]">
         <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-fuchsia-500/10 blur-2xl transition group-hover:bg-cyan-400/20" />
         <div className="relative flex items-start gap-3">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-fuchsia-300/30 bg-gradient-to-br from-violet-600/40 to-cyan-500/20 text-cyan-200 shadow-inner">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-fuchsia-300/30 bg-gradient-to-br from-violet-600/40 to-cyan-500/20 text-cyan-200 shadow-inner">
             {item.category === 'avatar' && item.imagePath
-              ? <img src={item.imagePath} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
+              ? <div role="img" aria-label={item.name} className="h-full w-full bg-no-repeat" style={{ backgroundImage: `url(${item.imagePath})`, backgroundSize: '500% 400%', backgroundPosition: `${(item.imageIndex % 5) * 25}% ${Math.floor(item.imageIndex / 5) * (100 / 3)}%` }} />
               : <Icon size={27} />}
           </div>
           <div className="min-w-0 flex-1">
