@@ -1,5 +1,4 @@
 import { ThemeConfig } from '../types/game';
-import astronautImg from '../assets/images/avatar_astronauta_1790823383121.jpg';
 
 export const THEMES: ThemeConfig[] = [
   {
