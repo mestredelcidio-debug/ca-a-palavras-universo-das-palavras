@@ -20,6 +20,7 @@ import { isGiftAvailableToday } from '../../data/dailyGifts';
 import { GAME_MODES, GameModeDefinition, ConsumableItem } from '../../data/gameModes';
 import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
+import { SHOP_BUNDLES } from '../../data/shopBundles';
 
 const GLOBAL_MISSIONS_KEY = 'caca_palavras_global_missions_v2';
 const CHAPTER_MISSIONS_KEY = 'caca_palavras_chapter_missions_v2';
@@ -29,7 +30,7 @@ const MAX_CAMPAIGN_LEVEL = 456;
 function loadSavedGlobalMissions(): Mission[] {
   try {
     const raw = localStorage.getItem(GLOBAL_MISSIONS_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return (JSON.parse(raw) as Mission[]).map(m => ({ ...m, rewardCoins: m.id === 'find_words_tier' || m.id === 'daily_presence_tier' ? 25 : 50 }));
   } catch {
     // fallback
   }
@@ -39,7 +40,16 @@ function loadSavedGlobalMissions(): Mission[] {
 function loadSavedChapterMissionsMap(): Record<number, Mission[]> {
   try {
     const raw = localStorage.getItem(CHAPTER_MISSIONS_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const saved = JSON.parse(raw) as Record<number, Mission[]>;
+      return Object.fromEntries(Object.entries(saved).map(([chapterId, missions]) => [
+        chapterId,
+        missions.map((mission, index) => {
+          const number = mission.missionNumber || index + 1;
+          return { ...mission, rewardCoins: number % 5 === 0 ? (number % 10 === 0 ? 50 : 25) : 0 };
+        })
+      ]));
+    }
   } catch {
     // fallback
   }
@@ -218,7 +228,7 @@ export const UniversoGameApp: React.FC = () => {
   // Level completed victory logic
   const handleLevelComplete = useCallback(
     (level: number, timeSpent: number) => {
-      const earnedCoins = 30 + Math.floor(Math.random() * 20);
+      const earnedCoins = 3 + Math.floor(Math.random() * 3);
       const earnedStars = timeSpent < 90 ? 3 : timeSpent < 160 ? 2 : 1;
 
       // Update chapter discovery bonus check
@@ -360,7 +370,7 @@ export const UniversoGameApp: React.FC = () => {
     if (isChapter) {
       const cMissions = chapterMissionsMap[currentChapter.id] || [];
       const target = cMissions.find(m => m.id === missionId);
-      if (!target) return;
+      if (!target || target.isClaimed || target.currentProgress < target.targetProgress) return;
 
       playVictoryFanfare(settings.soundEnabled, settings.sfxVolume);
 
@@ -377,7 +387,7 @@ export const UniversoGameApp: React.FC = () => {
       }));
     } else {
       const target = globalMissions.find(m => m.id === missionId);
-      if (!target) return;
+      if (!target || target.isClaimed || target.currentProgress < target.targetProgress) return;
 
       playVictoryFanfare(settings.soundEnabled, settings.sfxVolume);
 
@@ -634,7 +644,14 @@ export const UniversoGameApp: React.FC = () => {
           setProfile(prev => {
             if (prev.coins < item.cost) return prev;
             const next = { ...prev, coins: prev.coins - item.cost };
-            if (item.category === 'theme') {
+            if (item.category === 'bundle') {
+              const bundle = SHOP_BUNDLES.find(entry => entry.id === item.id);
+              if (!bundle) return prev;
+              next.ownedShopItems = { ...(prev.ownedShopItems || {}) };
+              bundle.contents.forEach(content => {
+                next.ownedShopItems![content.itemId] = (next.ownedShopItems![content.itemId] || 0) + content.quantity;
+              });
+            } else if (item.category === 'theme') {
               next.unlockedThemes = Array.from(new Set([...(prev.unlockedThemes || []), item.id]));
             } else if (item.category === 'avatar') {
               next.unlockedAvatars = Array.from(new Set([...(prev.unlockedAvatars || []), item.id]));
