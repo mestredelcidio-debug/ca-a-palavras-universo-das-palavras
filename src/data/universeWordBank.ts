@@ -1610,8 +1610,23 @@ export function getSpecialModeWords(modeId: number, levelNumber: number, count: 
 }
 
 /**
- * Obtém 6 palavras exclusivas para uma fase específica da Campanha
- * Garante ZERO repetição entre fases consecutivas ou dentro do capítulo.
+ * Catálogo da campanha em ordem idêntica às 256 missões auditadas no Notion.
+ * As 854 palavras da campanha principal vêm primeiro; em seguida, os 15 pools
+ * especiais, ordenados pelo ID. Isso produz 1.535 palavras sem duplicações.
+ */
+const CAMPAIGN_WORDS: string[] = [
+  ...MASTER_CAMPAIGN_WORDS,
+  ...Object.keys(SPECIAL_MODE_WORD_POOLS)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .flatMap(modeId => SPECIAL_MODE_WORD_POOLS[modeId] || [])
+];
+
+/**
+ * Obtém as palavras exatas da missão da campanha.
+ * Missões 1–256 seguem o catálogo validado; a missão 256 tem 5 palavras.
+ * A partir da 257, o catálogo reinicia para manter as 900 fases jogáveis,
+ * sem alterar a sequência exclusiva das primeiras 256 missões.
  */
 export function getWordsForLevel(
   categoryId: string,
@@ -1623,22 +1638,22 @@ export function getWordsForLevel(
     return getSpecialModeWords(specialModeId, levelNumber, count);
   }
 
-  const pool = MASTER_CAMPAIGN_WORDS;
-  const total = pool.length;
-  // Deslocamento determinístico sem repetições
-  const startIndex = ((levelNumber - 1) * count) % total;
+  const safeLevel = Math.max(1, Math.floor(levelNumber));
+  const total = CAMPAIGN_WORDS.length;
+  const catalogMissionCount = Math.ceil(total / count);
+  const startIndex =
+    safeLevel <= catalogMissionCount
+      ? (safeLevel - 1) * count
+      : ((safeLevel - catalogMissionCount - 1) * count) % total;
 
-  const result: string[] = [];
-  const pickedSet = new Set<string>();
-
-  for (let i = 0; i < total && result.length < count; i++) {
-    const idx = (startIndex + i) % total;
-    const w = pool[idx];
-    if (!pickedSet.has(w)) {
-      pickedSet.add(w);
-      result.push(w);
-    }
+  // Não completar a última missão com palavras da primeira: a missão 256 tem 5.
+  if (safeLevel <= catalogMissionCount) {
+    return CAMPAIGN_WORDS.slice(startIndex, startIndex + count);
   }
 
+  const result: string[] = [];
+  for (let i = 0; i < count; i++) {
+    result.push(CAMPAIGN_WORDS[(startIndex + i) % total]);
+  }
   return result;
 }
