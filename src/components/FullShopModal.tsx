@@ -64,15 +64,15 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
     detail: mode.shortName,
     tag: 'ITEM EXCLUSIVO'
   }] : []);
-  const themes = THEMES.map(item => ({
+  const themes = THEMES.map((item, index) => ({
     id: item.id, name: item.name, description: item.description, cost: item.price,
-    icon: Sparkles, category: 'theme' as const, detail: 'Visual do universo', tag: 'TEMA'
+    icon: Sparkles, category: 'theme' as const, detail: 'Visual do universo', tag: 'TEMA', imageIndex: index + 15
   }));
   const avatars = AVATARS.map(item => ({
     id: item.id, name: item.name, description: item.description, cost: item.price,
     icon: UserRound, category: 'avatar' as const, detail: `${item.powerName}: ${item.powerDescription}`, tag: `${item.rarity} · AVATAR`, imagePath: item.imagePath, imageIndex: item.imageIndex
   }));
-  const allItems = [...powerups, ...modeItems];
+  const allItems = [...powerups, ...modeItems].map((item, imageIndex) => ({ ...item, imageIndex }));
 
   // Ofertas em destaque usam o mesmo preço e o mesmo saldo do item real.
   const featured = [
@@ -104,7 +104,9 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-fuchsia-300/30 bg-gradient-to-br from-violet-600/40 to-cyan-500/20 text-cyan-200 shadow-inner">
             {item.category === 'avatar' && item.imagePath
               ? <div role="img" aria-label={item.name} className="h-full w-full bg-no-repeat" style={{ backgroundImage: `url(${item.imagePath})`, backgroundSize: '500% 400%', backgroundPosition: `${(item.imageIndex % 5) * 25}% ${Math.floor(item.imageIndex / 5) * (100 / 3)}%` }} />
-              : <Icon size={27} />}
+              : (item.category === 'theme' || item.category === 'powerup' || item.category === 'mode')
+                ? <div role="img" aria-label={item.name} className="h-full w-full bg-no-repeat" style={{ backgroundImage: 'url(/images/cinematic-catalog-atlas.svg)', backgroundSize: '600% 500%', backgroundPosition: `${((item.imageIndex ?? 0) % 6) * 20}% ${Math.floor((item.imageIndex ?? 0) / 6) * 25}%` }} />
+                : <Icon size={27} />}
           </div>
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
