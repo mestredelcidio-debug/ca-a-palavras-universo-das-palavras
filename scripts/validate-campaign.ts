@@ -5,10 +5,11 @@ import { PLANETA_TERRA_MISSIONS } from '../src/data/planetEarthMissions.ts';
 import { PLANETA_NATUREZA_MISSIONS } from '../src/data/planetNatureMissions.ts';
 import { getWordsForLevel } from '../src/data/universeWordBank.ts';
 import { generatePuzzle } from '../src/utils/puzzleGenerator.ts';
-import { normalizePtBr, normalizePtBrChar } from '../src/utils/text.ts';
+import { getWordLetters, normalizePtBr, normalizePtBrChar } from '../src/utils/text.ts';
 import { DEFAULT_PROFILE, loadUserProfile, saveUserProfile } from '../src/utils/storage.ts';
 
 const TOTAL_LEVELS = 456;
+assert.equal(getWordLetters('EL NIÑO').length, 6, 'A letra ñ deve ser preservada no tabuleiro');
 const globalWords = new Set<string>();
 
 function validateMissionCatalog(
