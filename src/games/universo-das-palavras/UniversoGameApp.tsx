@@ -24,7 +24,7 @@ import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 const GLOBAL_MISSIONS_KEY = 'caca_palavras_global_missions_v2';
 const CHAPTER_MISSIONS_KEY = 'caca_palavras_chapter_missions_v2';
 const CLAIMED_CHAPTERS_KEY = 'caca_palavras_claimed_chapters_v2';
-const MAX_CAMPAIGN_LEVEL = 356;
+const MAX_CAMPAIGN_LEVEL = 456;
 
 function loadSavedGlobalMissions(): Mission[] {
   try {
