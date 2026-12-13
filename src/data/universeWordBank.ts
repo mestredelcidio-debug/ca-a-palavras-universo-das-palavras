@@ -4,7 +4,7 @@ import { getPlanetNatureMissionByLevel } from './planetNatureMissions';
 /**
  * BANCO MESTRE DE PALAVRAS DO UNIVERSO DAS PALAVRAS
  * - Pools independentes para os 15 Modos Especiais.
- * - As primeiras 256 fases espaciais preservam sua sequência original de 1.536 palavras únicas.
+ * - As primeiras 256 fases espaciais preservam sua sequência original de 1.535 palavras únicas.
  * - As fases 257–356 usam as 100 missões exclusivas do Planeta Terra.
  * - As fases 357–456 usam as 100 missões exclusivas de Natureza.
  */
@@ -1615,7 +1615,7 @@ export function getSpecialModeWords(modeId: number, levelNumber: number, count: 
 
 /**
  * Catálogo original da campanha espacial, preservado sem reordenar palavras.
- * As primeiras 256 fases usam exatamente os primeiros 1.536 termos desta sequência.
+ * As primeiras 256 fases usam exatamente os primeiros 1.535 termos desta sequência.
  * A nova fase Planeta Terra é consultada separadamente para não deslocar o conteúdo antigo.
  */
 const CAMPAIGN_WORDS: string[] = [
