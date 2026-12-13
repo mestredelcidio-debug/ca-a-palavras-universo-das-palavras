@@ -445,24 +445,30 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
 
               {/* Gatilho de compra e item consumível */}
-              <div className="p-2 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-between text-[11px]">
-                <div className="flex flex-col">
-                  <span className="text-[9px] uppercase font-black text-amber-300 tracking-wider">
-                    Consumível de Alívio:
-                  </span>
-                  <span className="font-bold text-white">
-                    {selectedMode.consumableItem.name}
-                  </span>
+              {selectedMode.consumableItem ? (
+                <div className="p-2 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-between text-[11px]">
+                  <div className="flex flex-col">
+                    <span className="text-[9px] uppercase font-black text-amber-300 tracking-wider">
+                      Consumível de Alívio:
+                    </span>
+                    <span className="font-bold text-white">
+                      {selectedMode.consumableItem.name}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-mono font-black text-amber-300">
+                      {selectedMode.consumableItem.priceBRL}
+                    </span>
+                    <span className="text-[9px] text-white/50 block">
+                      ({selectedMode.consumableItem.coinsCost} moedas)
+                    </span>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <span className="font-mono font-black text-amber-300">
-                    {selectedMode.consumableItem.priceBRL}
-                  </span>
-                  <span className="text-[9px] text-white/50 block">
-                    ({selectedMode.consumableItem.coinsCost} moedas)
-                  </span>
+              ) : (
+                <div className="p-2 rounded-xl bg-slate-800/70 border border-white/10 text-[11px] text-white/70">
+                  Este modo não possui consumível exclusivo. Os itens gerais continuam disponíveis.
                 </div>
-              </div>
+              )}
             </div>
           </div>
 

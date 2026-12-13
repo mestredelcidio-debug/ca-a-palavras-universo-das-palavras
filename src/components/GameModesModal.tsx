@@ -147,24 +147,30 @@ export const GameModesModal: React.FC<GameModesModalProps> = ({
           </p>
 
           {/* Consumable / Monetization Item Highlight */}
-          <div className="p-2 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-between text-[11px]">
-            <div className="flex flex-col">
-              <span className="text-[9px] uppercase font-black text-amber-400 tracking-wider">
-                Gatilho & Consumível de Alívio:
-              </span>
-              <span className="font-bold text-white">
-                {activeMode.consumableItem.name}
-              </span>
-            </div>
-            <div className="text-right">
-              <div className="font-display font-black text-xs text-amber-300 font-mono">
-                {activeMode.consumableItem.priceBRL}
+          {activeMode.consumableItem ? (
+            <div className="p-2 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-between text-[11px]">
+              <div className="flex flex-col">
+                <span className="text-[9px] uppercase font-black text-amber-400 tracking-wider">
+                  Gatilho & Consumível de Alívio:
+                </span>
+                <span className="font-bold text-white">
+                  {activeMode.consumableItem.name}
+                </span>
               </div>
-              <div className="text-[9px] text-white/50">
-                ({activeMode.consumableItem.coinsCost} moedas)
+              <div className="text-right">
+                <div className="font-display font-black text-xs text-amber-300 font-mono">
+                  {activeMode.consumableItem.priceBRL}
+                </div>
+                <div className="text-[9px] text-white/50">
+                  ({activeMode.consumableItem.coinsCost} moedas)
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="p-2 rounded-xl bg-slate-800/70 border border-white/10 text-[11px] text-white/70">
+              Este modo não possui consumível exclusivo. Você ainda pode usar os itens gerais da loja.
+            </div>
+          )}
         </div>
 
         {/* 15 Modes List */}
