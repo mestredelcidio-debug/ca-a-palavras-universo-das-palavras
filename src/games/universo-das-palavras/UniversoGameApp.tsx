@@ -24,6 +24,7 @@ import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 const GLOBAL_MISSIONS_KEY = 'caca_palavras_global_missions_v2';
 const CHAPTER_MISSIONS_KEY = 'caca_palavras_chapter_missions_v2';
 const CLAIMED_CHAPTERS_KEY = 'caca_palavras_claimed_chapters_v2';
+const MAX_CAMPAIGN_LEVEL = 256;
 
 function loadSavedGlobalMissions(): Mission[] {
   try {
@@ -218,7 +219,7 @@ export const UniversoGameApp: React.FC = () => {
       const earnedStars = timeSpent < 90 ? 3 : timeSpent < 160 ? 2 : 1;
 
       // Update chapter discovery bonus check
-      const nextLvl = level + 1;
+      const nextLvl = Math.min(level + 1, MAX_CAMPAIGN_LEVEL);
       const nextChap = getChapterForLevel(nextLvl);
       const isNewChapterUnlocked =
         nextChap.id !== currentChapter.id && !claimedChapters.includes(nextChap.id);
@@ -316,8 +317,11 @@ export const UniversoGameApp: React.FC = () => {
   // Transition from victory to next level
   const handleNextLevelFromVictory = () => {
     setShowVictory(false);
-    const next = activeLevel + 1;
-    handlePlayLevel(next);
+    if (activeLevel >= MAX_CAMPAIGN_LEVEL) {
+      setCurrentTab('home');
+      return;
+    }
+    handlePlayLevel(activeLevel + 1);
   };
 
   // Consume in-game item or powerup
@@ -572,6 +576,7 @@ export const UniversoGameApp: React.FC = () => {
         wordsFoundCount={victoryStats.words}
         starsEarned={victoryStats.stars}
         coinsEarned={victoryStats.coins}
+        isFinalLevel={victoryStats.level >= MAX_CAMPAIGN_LEVEL}
         language={settings.language}
         onNextLevel={handleNextLevelFromVictory}
         onReplay={() => {
