@@ -80,6 +80,7 @@ export interface AvatarOption {
   powerDescription: string;
 }
 
+// Character portraits live in public/avatars and are shared by the shop and gameplay HUD.
 export const AVATARS: AvatarOption[] = [
   { id: 'capivara', name: 'Astronauta Estelar', description: 'Explorador veterano das regiões desconhecidas do cosmos.', emoji: '🚀', imagePath: '/avatars/capivara.svg', price: 0, rarity: 'Comum', powerName: 'Pulso de Exploração', powerDescription: 'Revela a primeira letra de uma palavra ainda não encontrada.' },
   { id: 'tucano', name: 'Alienígena Amigável', description: 'Intérprete de sinais e linguagens de mundos distantes.', emoji: '👽', imagePath: '/avatars/tucano.svg', price: 250, rarity: 'Comum', powerName: 'Linguagem Universal', powerDescription: 'Destaca uma palavra pendente na lista para orientar sua busca.' },
