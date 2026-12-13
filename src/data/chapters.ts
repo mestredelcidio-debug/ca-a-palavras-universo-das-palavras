@@ -483,7 +483,13 @@ const BASE_CHAPTERS: Omit<ChapterData, 'bgOptions'>[] = [
   }
 ];
 
-export const CHAPTERS: ChapterData[] = BASE_CHAPTERS.map(ch => ({
+// A campanha termina na fase 256: as fases 257–900 reutilizavam palavras.
+// Mantemos os oito primeiros capítulos completos e o capítulo 9 até a fase 256.
+const ACTIVE_BASE_CHAPTERS = BASE_CHAPTERS.slice(0, 9).map(ch =>
+  ch.id === 9 ? { ...ch, endLevel: 256 } : ch
+);
+
+export const CHAPTERS: ChapterData[] = ACTIVE_BASE_CHAPTERS.map(ch => ({
   ...ch,
   bgOptions: getChapterBgOptions(ch.id, ch.subtitle, ch.bgGradient)
 }));
