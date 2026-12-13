@@ -136,7 +136,7 @@ export const PalavrasEspaciaisPanel: React.FC<PalavrasEspaciaisPanelProps> = ({
 
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-xl bg-amber-400/20 text-amber-300 text-xs font-black shrink-0">
             <Coins className="w-3.5 h-3.5 text-amber-300" />
-            <span>{m.rewardCoins > 0 ? `+${m.rewardCoins}` : "MARCO"}</span>
+            <span>{m.rewardCoins > 0 ? `+${m.rewardCoins}` : "SEM BÔNUS"}</span>
           </div>
         </div>
 
