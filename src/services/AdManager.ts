@@ -37,7 +37,7 @@ export class AdManager {
         const result = await StartIoAds.showRewarded();
         return { rewarded: !!(result && result.rewarded) };
       } else {
-        console.info(`Anúncio recompensado indisponível na versão web (${placement}).`);
+        console.info(`Anúncio recompensado indisponível: plataforma web ou plugin nativo ausente (${placement}).`);
         return { rewarded: false };
       }
     } catch (err) {
