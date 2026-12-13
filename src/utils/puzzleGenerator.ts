@@ -80,18 +80,20 @@ export function generatePuzzle(
   specialModeId?: number
 ): PuzzleData {
   const category = getCategoryById(categoryId);
-  const config = getDifficultyConfig(difficulty);
-  const size = config.size;
+  const baseConfig = getDifficultyConfig(difficulty);
 
-  // Extrai o nível real para selecionar palavras 100% exclusivas
+  // Extrai o nível real para selecionar as palavras exatas da missão.
   const effectiveLevel =
     levelNumber ?? Math.max(1, Math.floor((seed - 1000) / 47) || Math.floor((seed % 900) + 1));
 
   const modeDef = specialModeId ? GAME_MODES.find(m => m.id === specialModeId) : null;
   const displayTitle = modeDef ? modeDef.name : category.title;
-
-  // Obtém 6 palavras exclusivas do banco massivo sem repetições
   const freshWords = getWordsForLevel(categoryId, effectiveLevel, 6, specialModeId);
+
+  // Aumenta a grade somente quando a missão contém palavras maiores que 9 letras.
+  // O maior termo do catálogo tem 14 letras; nenhuma palavra é descartada por tamanho.
+  const size = Math.max(baseConfig.size, ...freshWords.map(word => normalizePtBr(word).length));
+  const config = { ...baseConfig, size };
 
   let currentSeed = seed;
   let attempts = 0;
@@ -101,19 +103,20 @@ export function generatePuzzle(
     attempts++;
     const rng = createSeededRandom(currentSeed);
 
-    // Se tentativas iniciais falharem por colisão geométrica, busca variação do banco
+    // Repetir apenas o posicionamento: nunca trocar as palavras da missão da campanha.
+    // Nos modos especiais, mantém o comportamento anterior de buscar outra seleção após 12 tentativas.
     let candidateWords = [...freshWords];
-    if (attempts > 12) {
+    if (specialModeId && attempts > 12) {
       candidateWords = getWordsForLevel(categoryId, effectiveLevel + attempts * 3, 6, specialModeId);
     }
 
-    // Filtra palavras que cabem dentro do grid de 9x9 (tamanho 3 a 8 letras)
+    // Todas as palavras da missão cabem na grade calculada dinamicamente.
     const eligibleWords = candidateWords.filter(w => {
       const norm = normalizePtBr(w);
       return norm.length >= 3 && norm.length <= size;
     });
 
-    const targetWords = eligibleWords.slice(0, 6);
+    const targetWords = eligibleWords.slice(0, freshWords.length);
 
     // Ordena do maior para o menor para facilitar encaixe
     targetWords.sort((a, b) => normalizePtBr(b).length - normalizePtBr(a).length);
@@ -143,7 +146,7 @@ export function generatePuzzle(
       }
     }
 
-    if (allPlaced && placedWords.length === 6) {
+    if (allPlaced && placedWords.length === targetWords.length) {
       // Preenche os espaços vazios com letras naturais do português
       for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
@@ -186,7 +189,7 @@ export function generatePuzzle(
   }
 
   // Fallback seguro usando as próprias palavras exclusivas da fase
-  return generateSimpleFallbackPuzzle(category, difficulty, seed, freshWords, effectiveLevel, displayTitle);
+  return generateSimpleFallbackPuzzle(category, difficulty, seed, freshWords, effectiveLevel, displayTitle, size);
 }
 
 function tryPlaceWord(
@@ -258,10 +261,11 @@ function generateSimpleFallbackPuzzle(
   seed: number,
   wordsPool: string[],
   levelNumber: number,
-  customTitle?: string
+  customTitle?: string,
+  gridSize?: number
 ): PuzzleData {
   const config = getDifficultyConfig(difficulty);
-  const size = config.size;
+  const size = gridSize ?? config.size;
   const rng = createSeededRandom(seed);
   const grid: string[][] = Array.from({ length: size }, () => Array(size).fill(''));
   const placedWords: PlacedWord[] = [];
