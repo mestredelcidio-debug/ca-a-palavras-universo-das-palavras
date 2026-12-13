@@ -619,5 +619,14 @@ export const CATEGORIES: CategoryData[] = [
 ];
 
 export function getCategoryById(id: string): CategoryData {
+  if (id === 'planeta_terra') {
+    return {
+      id: 'planeta_terra',
+      title: 'Planeta Terra',
+      description: 'Continentes, oceanos, relevo e geografia do nosso planeta.',
+      iconName: 'Globe',
+      words: []
+    };
+  }
   return CATEGORIES.find(c => c.id === id) || CATEGORIES[0];
 }
