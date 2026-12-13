@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  X, Home, Gem, Coins, Star, Package, Zap, UserRound, Palette,
-  Sparkles, Shield, Search, Compass, Telescope, Crown, Check, Lock,
+  X, Gem, Coins, Star, Package, Zap, UserRound, Palette,
+  Sparkles, Shield, Search, Compass, Telescope, Check,
   Rocket, Gift, ShoppingBag
 } from 'lucide-react';
 import { IN_GAME_POWERUPS } from '../data/inGamePowerups';
@@ -75,13 +75,10 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
     { id: 'featured-magnet', name: 'Ímã de Palavras', description: 'Um item especial para sua coleção.', cost: 750, icon: Gem, category: 'powerup' as const, detail: 'ITEM ESPECIAL', tag: 'RARO', linkedId: 'bussola_direcao' }
   ];
 
-  const visibleItems = useMemo(() => {
-    if (category === 'itens') return allItems;
-    if (category === 'temas') return themes;
-    if (category === 'avatares') return avatars;
-    if (category === 'destaques') return featured;
-    return [];
-  }, [category]);
+  const visibleItems = category === 'itens' ? allItems
+    : category === 'temas' ? themes
+    : category === 'avatares' ? avatars
+    : category === 'destaques' ? featured : [];
 
   const renderItem = (item: any) => {
     const alreadyOwned = item.category === 'theme'
@@ -136,7 +133,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
             <div><h2 className="text-lg font-black uppercase tracking-[.12em] text-white sm:text-2xl">Loja Cósmica <span className="text-amber-300">Premium</span></h2><p className="text-[10px] font-semibold tracking-wide text-cyan-100/70 sm:text-xs">Equipamentos, visuais e tesouros para sua jornada</p></div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex items-center gap-1.5 rounded-full border border-fuchsia-300/40 bg-black/30 px-2.5 py-1.5 text-xs font-black text-fuchsia-200 sm:px-3 sm:text-sm"><Gem size={16}/>{money(Math.floor(coins / 10))} <span className="hidden sm:inline">+</span></div>
+            <div className="flex items-center gap-1.5 rounded-full border border-fuchsia-300/40 bg-black/30 px-2.5 py-1.5 text-xs font-black text-fuchsia-200 sm:px-3 sm:text-sm"><Gem size={16}/>PREMIUM</div>
             <div className="flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-black/30 px-2.5 py-1.5 text-xs font-black text-amber-200 sm:px-3 sm:text-sm"><Coins size={16}/>{money(coins)} <span className="hidden sm:inline">+</span></div>
             <button onClick={onClose} aria-label="Fechar loja" className="ml-1 flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition hover:bg-rose-500/30"><X size={20}/></button>
           </div>
