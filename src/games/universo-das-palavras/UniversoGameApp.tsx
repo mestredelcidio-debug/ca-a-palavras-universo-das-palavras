@@ -483,7 +483,7 @@ export const UniversoGameApp: React.FC = () => {
           />
         )}
 
-        {/* VIEW 3: CHAPTERS / LEVELS MAP (25 Brazilian Chapters with 30 Levels each & High Coin Rewards) */}
+        {/* VIEW 3: CHAPTERS / LEVELS MAP (Mundos do Universo -> Palavras Espaciais & Planeta Terra) */}
         {currentTab === 'chapters' && (
           <ChaptersView
             currentLevel={profile.currentLevel || 1}
@@ -495,6 +495,10 @@ export const UniversoGameApp: React.FC = () => {
               handlePlayLevel(lvl);
             }}
             onOpenBackgroundSelector={() => setShowBackgroundSelector(true)}
+            globalMissions={globalMissions}
+            chapterMissions={currentChapterMissions}
+            currentChapter={currentChapter}
+            onClaimMission={(missionId: string, isChapter?: boolean) => handleClaimMission(missionId, !!isChapter)}
           />
         )}
       </div>
@@ -515,6 +519,7 @@ export const UniversoGameApp: React.FC = () => {
         chapterMissions={currentChapterMissions}
         currentChapter={currentChapter}
         onClaimMission={(missionId: string, isChapter?: boolean) => handleClaimMission(missionId, !!isChapter)}
+        onStartPlaying={() => handlePlayLevel()}
       />
 
       {/* MODAL 2.5: 15 EXCLUSIVE GAME MODES SELECTION */}
