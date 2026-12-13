@@ -600,8 +600,34 @@ export const UniversoGameApp: React.FC = () => {
       <FullShopModal
         isOpen={showFullShop}
         onClose={() => setShowFullShop(false)}
-        onWatchAd={handleClaimRewardCoins}
-        onClaimWithCoins={handleClaimRewardCoins}
+        coins={profile.coins}
+        ownedItems={profile.ownedShopItems || {}}
+        unlockedThemes={profile.unlockedThemes || []}
+        unlockedAvatars={profile.unlockedAvatars || []}
+        currentTheme={profile.currentTheme}
+        currentAvatar={profile.currentAvatar}
+        onPurchase={(item) => {
+          if (profile.coins < item.cost) return;
+          setProfile(prev => {
+            if (prev.coins < item.cost) return prev;
+            const next = { ...prev, coins: prev.coins - item.cost };
+            if (item.category === 'theme') {
+              next.unlockedThemes = Array.from(new Set([...(prev.unlockedThemes || []), item.id]));
+            } else if (item.category === 'avatar') {
+              next.unlockedAvatars = Array.from(new Set([...(prev.unlockedAvatars || []), item.id]));
+            } else {
+              next.ownedShopItems = {
+                ...(prev.ownedShopItems || {}),
+                [item.id]: ((prev.ownedShopItems || {})[item.id] || 0) + 1
+              };
+            }
+            return next;
+          });
+        }}
+        onEquip={(category, id) => setProfile(prev => category === 'theme'
+          ? { ...prev, currentTheme: id }
+          : { ...prev, currentAvatar: id }
+        )}
       />
 
       <BackgroundSelectorModal
