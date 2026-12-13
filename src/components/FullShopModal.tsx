@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   X, Gem, Coins, Star, Package, Zap, UserRound, Palette,
-  Sparkles, Shield, Search, Compass, Telescope, Check,
+  Sparkles, Shield, Search, Compass, Check,
   Rocket, Gift, ShoppingBag
 } from 'lucide-react';
 import { IN_GAME_POWERUPS } from '../data/inGamePowerups';
@@ -53,11 +53,17 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
     cost: item.coinsCost, icon: item.iconName === 'Search' ? Search : item.iconName === 'Compass' ? Compass : Zap,
     category: 'powerup' as const, detail: item.benefit, tag: 'EQUIPAMENTO'
   }));
-  const modeItems = GAME_MODES.flatMap(mode => mode.uniqueItems.map(item => ({
-    id: item.id, name: item.name, description: item.description,
-    cost: 25 + mode.id * 3, icon: Gift, category: 'mode' as const,
-    detail: mode.shortName, tag: 'ITEM ESPECIAL'
-  })));
+  // Todos os consumíveis exclusivos são vendidos na loja pelo preço definido no próprio modo.
+  const modeItems = GAME_MODES.flatMap(mode => mode.consumableItem ? [{
+    id: mode.consumableItem.id,
+    name: mode.consumableItem.name,
+    description: mode.consumableItem.description,
+    cost: mode.consumableItem.coinsCost,
+    icon: Gift,
+    category: 'mode' as const,
+    detail: mode.shortName,
+    tag: 'ITEM EXCLUSIVO'
+  }] : []);
   const themes = THEMES.map(item => ({
     id: item.id, name: item.name, description: item.description, cost: item.price,
     icon: Sparkles, category: 'theme' as const, detail: 'Visual do universo', tag: 'TEMA'
@@ -68,11 +74,12 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   }));
   const allItems = [...powerups, ...modeItems];
 
+  // Ofertas em destaque usam o mesmo preço e o mesmo saldo do item real.
   const featured = [
-    { id: 'featured-telescope', name: 'Telescópio Orbital', description: 'Ajuda a localizar letras escondidas.', cost: 500, icon: Telescope, category: 'powerup' as const, detail: 'BÔNUS DE EXPLORAÇÃO', tag: 'DESTAQUE', linkedId: 'radar_letras' },
-    { id: 'featured-supernova', name: 'Clarão de Supernova', description: 'Revela as iniciais das palavras.', cost: 800, icon: Star, category: 'powerup' as const, detail: 'PODER ESPECIAL', tag: 'POPULAR', linkedId: 'visao_raiox' },
-    { id: 'featured-shield', name: 'Escudo Estelar', description: 'Uma proteção extra para sua jornada.', cost: 600, icon: Shield, category: 'powerup' as const, detail: 'DEFESA CÓSMICA', tag: 'PROTEÇÃO', linkedId: 'escudo_protecao' },
-    { id: 'featured-magnet', name: 'Ímã de Palavras', description: 'Um item especial para sua coleção.', cost: 750, icon: Gem, category: 'powerup' as const, detail: 'ITEM ESPECIAL', tag: 'RARO', linkedId: 'bussola_direcao' }
+    { id: 'featured-telescope', name: 'Telescópio Orbital', description: 'Ajuda a localizar letras escondidas.', cost: IN_GAME_POWERUPS.find(item => item.id === 'radar_letras')!.coinsCost, icon: Search, category: 'powerup' as const, detail: 'BÔNUS DE EXPLORAÇÃO', tag: 'DESTAQUE', linkedId: 'radar_letras' },
+    { id: 'featured-supernova', name: 'Clarão de Supernova', description: 'Revela as iniciais das palavras.', cost: IN_GAME_POWERUPS.find(item => item.id === 'visao_raiox')!.coinsCost, icon: Star, category: 'powerup' as const, detail: 'PODER ESPECIAL', tag: 'POPULAR', linkedId: 'visao_raiox' },
+    { id: 'featured-shield', name: 'Escudo Estelar', description: 'Uma proteção extra para sua jornada.', cost: IN_GAME_POWERUPS.find(item => item.id === 'escudo_protecao')!.coinsCost, icon: Shield, category: 'powerup' as const, detail: 'DEFESA CÓSMICA', tag: 'PROTEÇÃO', linkedId: 'escudo_protecao' },
+    { id: 'featured-magnet', name: 'Navegador Astral', description: 'Indica a direção da próxima palavra.', cost: IN_GAME_POWERUPS.find(item => item.id === 'bussola_direcao')!.coinsCost, icon: Compass, category: 'powerup' as const, detail: 'ITEM ESPECIAL', tag: 'RARO', linkedId: 'bussola_direcao' }
   ];
 
   const visibleItems = category === 'itens' ? allItems

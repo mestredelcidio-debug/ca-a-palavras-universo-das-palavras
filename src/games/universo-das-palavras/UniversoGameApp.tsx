@@ -327,18 +327,33 @@ export const UniversoGameApp: React.FC = () => {
     handlePlayLevel(activeLevel + 1);
   };
 
-  // Consume in-game item or powerup
-  const handleUseConsumable = (item: ConsumableItem): boolean => {
-    if (profile.coins < item.coinsCost) {
+  // Consome exatamente uma unidade já comprada. O preço é cobrado na loja, não durante a partida.
+  const consumeOwnedShopItem = (itemId: string): boolean => {
+    const quantity = profile.ownedShopItems?.[itemId] || 0;
+    if (quantity <= 0) {
       setShowFullShop(true);
       return false;
     }
-    setProfile(prev => ({
-      ...prev,
-      coins: prev.coins - item.coinsCost
-    }));
+
+    setProfile(prev => {
+      const currentQuantity = prev.ownedShopItems?.[itemId] || 0;
+      if (currentQuantity <= 0) return prev;
+      return {
+        ...prev,
+        ownedShopItems: {
+          ...(prev.ownedShopItems || {}),
+          [itemId]: currentQuantity - 1
+        }
+      };
+    });
     return true;
   };
+
+  const handleUseConsumable = (item: ConsumableItem): boolean =>
+    consumeOwnedShopItem(item.id);
+
+  const handleUsePowerup = (item: { id: string }): boolean =>
+    consumeOwnedShopItem(item.id);
 
   // Claim Mission Reward (Chapter or Global) with High Coin Rewards
   const handleClaimMission = (missionId: string, isChapter: boolean) => {
@@ -486,6 +501,8 @@ export const UniversoGameApp: React.FC = () => {
             onLevelComplete={handleLevelComplete}
             onUseHint={handleUseHint}
             onUseConsumable={handleUseConsumable}
+            onUsePowerup={handleUsePowerup}
+            ownedItems={profile.ownedShopItems || {}}
           />
         )}
 

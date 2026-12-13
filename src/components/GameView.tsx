@@ -53,6 +53,8 @@ interface GameViewProps {
   onLevelComplete: (level: number, time: number) => void;
   onUseHint: () => void;
   onUseConsumable?: (item: ConsumableItem) => boolean;
+  onUsePowerup?: (item: InGamePowerup) => boolean;
+  ownedItems: Record<string, number>;
   currentAvatar: string;
   onAvatarReward: (coins: number) => void;
 }
@@ -69,6 +71,8 @@ export const GameView: React.FC<GameViewProps> = ({
   onLevelComplete,
   onUseHint,
   onUseConsumable,
+  onUsePowerup,
+  ownedItems,
   currentAvatar,
   onAvatarReward
 }) => {
@@ -664,6 +668,8 @@ export const GameView: React.FC<GameViewProps> = ({
   // Consume Mode Power-Up Action
   const handleUseModeConsumable = () => {
     if (!activeMode?.consumableItem) return;
+    // A partida só aplica o efeito depois que o inventário confirma e consome uma unidade.
+    if (!onUseConsumable || !onUseConsumable(activeMode.consumableItem)) return;
 
     playHintSparkle(soundEnabled, 0.8);
     confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
@@ -715,6 +721,9 @@ export const GameView: React.FC<GameViewProps> = ({
 
   // Use an In-Game Facility Powerup
   const handleUseFacilityPowerup = (powerup: InGamePowerup) => {
+    // Não existe uso grátis: uma unidade comprada precisa ser consumida antes do efeito.
+    if (!onUsePowerup || !onUsePowerup(powerup)) return;
+
     playHintSparkle(soundEnabled, 0.85);
 
     // Apply facility effect
@@ -945,11 +954,11 @@ export const GameView: React.FC<GameViewProps> = ({
               <button
                 onClick={handleUseModeConsumable}
                 className="py-1 px-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 font-display font-black text-[10px] uppercase tracking-wide shadow-md active:scale-95 transition-all flex items-center gap-1 shrink-0 cursor-pointer"
-                title={`Usar ${activeMode.consumableItem.name} (${activeMode.consumableItem.coinsCost} moedas)`}
+                title={`Usar ${activeMode.consumableItem.name} — ${ownedItems[activeMode.consumableItem.id] || 0} unidade(s) no inventário`}
               >
                 <Zap className="w-3 h-3 fill-slate-950" />
                 <span className="truncate max-w-[110px]">{activeMode.consumableItem.name}</span>
-                <span className="text-[9px] font-mono opacity-80">({activeMode.consumableItem.coinsCost}🪙)</span>
+                <span className="text-[9px] font-mono opacity-80">(x{ownedItems[activeMode.consumableItem.id] || 0})</span>
               </button>
             )}
           </div>
@@ -1178,18 +1187,19 @@ export const GameView: React.FC<GameViewProps> = ({
         {/* Toolbar of 6 In-Game Facility Powerups (R$ 2,50 a R$ 4,90) */}
         <div className="w-full p-1 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-white/20 shadow-xl flex items-center justify-between gap-1">
           {IN_GAME_POWERUPS.map(item => {
-            const canAfford = coins >= item.coinsCost;
+            const quantity = ownedItems[item.id] || 0;
+            const hasStock = quantity > 0;
 
             return (
               <button
                 key={item.id}
                 onClick={() => handleUseFacilityPowerup(item)}
                 className={`flex-1 py-1 px-1 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer relative group ${
-                  canAfford
+                  hasStock
                     ? `bg-gradient-to-b ${item.gradient} text-white shadow-md active:scale-90 hover:brightness-110`
                     : 'bg-white/10 text-white/60 hover:bg-white/15'
                 }`}
-                title={`${item.name} (${item.priceBRL} ou ${item.coinsCost} moedas): ${item.description}`}
+                title={`${item.name} — ${quantity} unidade(s) no inventário. ${item.description}`}
               >
                 {item.id === 'varinha_magica' && <Wand2 className="w-3.5 h-3.5" />}
                 {item.id === 'radar_letras' && <Search className="w-3.5 h-3.5" />}
@@ -1203,7 +1213,7 @@ export const GameView: React.FC<GameViewProps> = ({
                 </span>
 
                 <span className="text-[7px] font-mono font-bold text-amber-200 leading-none">
-                  🎁 Grátis
+                  {hasStock ? `x${quantity} no inventário` : 'Comprar na loja'}
                 </span>
               </button>
             );
