@@ -193,6 +193,9 @@ export const GameView: React.FC<GameViewProps> = ({
     setRequiredChainLetter(null);
     setFlashlightBoosted(false);
     setDefeatModalOpen(false);
+    setAvatarPromptOpen(false);
+    setAvatarAbilityUsed(false);
+    setAvatarPromptShown(false);
     setRayXActive(false);
     setCompassClue(null);
     setShieldActive(false);
@@ -599,6 +602,10 @@ export const GameView: React.FC<GameViewProps> = ({
     setAvatarPromptOpen(false);
     playHintSparkle(soundEnabled, 0.9);
 
+    const hasCountdown = Boolean(
+      activeMode?.hasTimer || activeMode?.id === 1 || activeMode?.id === 7 || activeMode?.id === 15
+    );
+
     switch (equippedAvatar.id) {
       case 'capivara':
       case 'boto':
@@ -621,10 +628,20 @@ export const GameView: React.FC<GameViewProps> = ({
         break;
       case 'onca':
       case 'comandante_estelar':
-        setTimeRemaining(previous => previous + 15);
+        if (hasCountdown) {
+          setTimeRemaining(previous => previous + 15);
+        } else if (target?.path[0]) {
+          setRadarHighlightedCell(target.path[0]);
+          setTimeout(() => setRadarHighlightedCell(null), 9000);
+        }
         break;
       case 'nomade_estelar':
-        setTimeRemaining(previous => previous + 20);
+        if (hasCountdown) {
+          setTimeRemaining(previous => previous + 20);
+        } else if (target?.path[0]) {
+          setRadarHighlightedCell(target.path[0]);
+          setTimeout(() => setRadarHighlightedCell(null), 9000);
+        }
         break;
       case 'preguica':
       case 'cavaleira_estelar':
