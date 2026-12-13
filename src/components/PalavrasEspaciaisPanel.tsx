@@ -72,7 +72,7 @@ export const PalavrasEspaciaisPanel: React.FC<PalavrasEspaciaisPanelProps> = ({
   const journeyStages: MissionStage[] = pageMissions.map((m, idx) => ({
     id: m.id,
     title: `${m.missionNumber || pageStart + idx + 1}. ${m.title}`,
-    subtitle: `+${m.rewardCoins} moedas · ${Math.min(m.currentProgress, m.targetProgress)}/${m.targetProgress}`,
+    subtitle: `${Math.min(m.currentProgress, m.targetProgress)}/${m.targetProgress}${m.rewardCoins > 0 ? ` · marco +${m.rewardCoins} moedas` : ''}`,
     icon: '✦',
     isReadyToClaim: m.currentProgress >= m.targetProgress && !m.isClaimed,
   }));
@@ -136,7 +136,7 @@ export const PalavrasEspaciaisPanel: React.FC<PalavrasEspaciaisPanelProps> = ({
 
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-xl bg-amber-400/20 text-amber-300 text-xs font-black shrink-0">
             <Coins className="w-3.5 h-3.5 text-amber-300" />
-            <span>+{m.rewardCoins}</span>
+            <span>{m.rewardCoins > 0 ? `+${m.rewardCoins}` : "MARCO"}</span>
           </div>
         </div>
 
@@ -166,7 +166,7 @@ export const PalavrasEspaciaisPanel: React.FC<PalavrasEspaciaisPanelProps> = ({
               className="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-emerald-400 hover:brightness-105 active:scale-95 text-slate-950 font-display font-black text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-1.5 transition-transform cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 fill-slate-950" />
-              <span>RESGATAR (+{m.rewardCoins} MOEDAS)</span>
+              <span>{m.rewardCoins > 0 ? `RESGATAR (+${m.rewardCoins} MOEDAS)` : "CONCLUIR MISSÃO"}</span>
             </button>
           ) : isClaimed ? (
             <div className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
@@ -241,7 +241,7 @@ export const PalavrasEspaciaisPanel: React.FC<PalavrasEspaciaisPanelProps> = ({
               onClick={() => handleClaim(selectedStageInfo, true)}
               className="shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-display font-black text-[11px] cursor-pointer"
             >
-              RESGATAR +{selectedStageInfo.rewardCoins}
+              {selectedStageInfo.rewardCoins > 0 ? `RESGATAR +${selectedStageInfo.rewardCoins}` : "CONCLUIR"}
             </button>
           ) : !selectedStageInfo.isClaimed && onStartPlaying ? (
             <button
