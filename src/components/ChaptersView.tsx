@@ -15,6 +15,7 @@ import {
 import { CoinPill } from './CoinPill';
 import { CHAPTERS, ChapterData } from '../data/chapters';
 import { Mission } from '../data/missions';
+import { PLANETA_TERRA_MISSIONS, PLANETA_TERRA_START_LEVEL } from '../data/planetEarthMissions';
 import { PalavrasEspaciaisPanel } from './PalavrasEspaciaisPanel';
 
 interface ChaptersViewProps {
@@ -42,10 +43,16 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
   currentChapter,
   onClaimMission
 }) => {
+  const spaceChapters = CHAPTERS.filter(chapter => chapter.id !== 10);
+  const earthCompletedCount = PLANETA_TERRA_MISSIONS.filter(mission => Boolean(completedLevels[mission.level])).length;
+  const defaultSpaceChapter =
+    spaceChapters.find(chapter => currentLevel >= chapter.startLevel && currentLevel <= chapter.endLevel) ??
+    spaceChapters[spaceChapters.length - 1];
+
   const [isPalavrasOpen, setIsPalavrasOpen] = useState<boolean>(false);
   const [isPlanetaTerraOpen, setIsPlanetaTerraOpen] = useState<boolean>(false);
   const [expandedChapterId, setExpandedChapterId] = useState<number | null>(
-    () => currentChapter?.id ?? CHAPTERS.find(c => currentLevel >= c.startLevel && currentLevel <= c.endLevel)?.id ?? 1
+    () => defaultSpaceChapter?.id ?? 1
   );
   const [showMissionsSection, setShowMissionsSection] = useState<boolean>(false);
 
@@ -56,12 +63,8 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
     chapterMissions.some(m => m.currentProgress >= m.targetProgress && !m.isClaimed) ||
     globalMissions.some(m => m.currentProgress >= m.targetProgress && !m.isClaimed);
 
-  const completedTotal = Object.keys(completedLevels || {}).length;
-  const totalCampaignLevels = CHAPTERS[CHAPTERS.length - 1]?.endLevel || 256;
-  const activeChapterObj =
-    currentChapter ??
-    CHAPTERS.find(c => currentLevel >= c.startLevel && currentLevel <= c.endLevel) ??
-    CHAPTERS[0];
+  const completedSpaceTotal = Object.keys(completedLevels || {}).filter(level => Number(level) <= 256).length;
+  const totalCampaignLevels = spaceChapters[spaceChapters.length - 1]?.endLevel || 256;
 
   return (
     <div className="min-h-screen w-full flex flex-col justify-start pb-16 overflow-y-auto">
@@ -127,11 +130,11 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                     Palavras Espaciais
                   </h2>
                   <span className="px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300 text-[10px] font-bold shrink-0">
-                    {CHAPTERS.length} Capítulos
+                    {spaceChapters.length} Capítulos
                   </span>
                 </div>
                 <p className="text-[11px] text-sky-200/80 truncate mt-0.5">
-                  Atual: {activeChapterObj.title} · Fase {currentLevel}/{totalCampaignLevels}
+                  Fases 1–256 · 9 capítulos da jornada espacial
                 </p>
               </div>
             </div>
@@ -150,7 +153,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
             <div className="flex items-center justify-between text-[10px] text-white/65 font-semibold">
               <span>Progresso da Campanha</span>
               <span className="font-mono text-amber-300">
-                {completedTotal} / {totalCampaignLevels} fases
+                {completedSpaceTotal} / {totalCampaignLevels} fases
               </span>
             </div>
             <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden border border-white/10">
@@ -169,7 +172,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
           <section className="w-full rounded-2xl bg-slate-950/75 backdrop-blur-md border border-sky-400/30 p-3 space-y-2.5 shadow-2xl animate-fadeIn">
             {/* Lista compacta de todos os Capítulos */}
             <div className="space-y-2">
-              {CHAPTERS.map(chapter => {
+              {spaceChapters.map(chapter => {
                 const isChapterUnlocked = currentLevel >= chapter.startLevel;
                 const isChapterCompleted = currentLevel > chapter.endLevel;
                 const isExpanded = expandedChapterId === chapter.id;
@@ -400,18 +403,81 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
           </div>
         </button>
 
-        {/* Conteúdo expandido ao clicar em Planeta Terra */}
+        {/* Conteúdo expandido: 100 missões exclusivas do Planeta Terra */}
         {isPlanetaTerraOpen && (
-          <section className="w-full rounded-2xl bg-slate-950/75 backdrop-blur-md border border-emerald-400/30 p-4 text-center space-y-1.5 shadow-2xl animate-fadeIn">
-            <div className="w-10 h-10 mx-auto rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-300">
-              <Globe className="w-5 h-5" />
+          <section className="w-full rounded-2xl bg-slate-950/80 backdrop-blur-md border border-emerald-400/30 p-3.5 space-y-3 shadow-2xl animate-fadeIn">
+            <header className="rounded-xl bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-950 border border-emerald-300/25 p-3">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-emerald-400/15 border border-emerald-300/35 flex items-center justify-center text-emerald-300">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display font-black text-sm text-white">Fase 2 · Planeta Terra</h3>
+                  <p className="text-[10px] text-emerald-100/75">100 missões · 600 palavras exclusivas</p>
+                </div>
+                <strong className="text-xs font-mono text-emerald-300">{earthCompletedCount}/100</strong>
+              </div>
+              <div className="mt-3 h-2 rounded-full bg-black/40 overflow-hidden border border-white/10">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-300 transition-all duration-500"
+                  style={{ width: `${earthCompletedCount}%` }}
+                />
+              </div>
+              {currentLevel < PLANETA_TERRA_START_LEVEL && (
+                <p className="mt-2 text-[10px] leading-relaxed text-emerald-100/70">
+                  Conclua as 256 fases da jornada espacial para liberar a primeira missão terrestre.
+                </p>
+              )}
+            </header>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[620px] overflow-y-auto pr-1">
+              {PLANETA_TERRA_MISSIONS.map((mission) => {
+                const lvl = mission.level;
+                const isCompleted = Boolean(completedLevels[lvl]);
+                const isCurrent = lvl === currentLevel;
+                const isUnlocked = isCompleted || lvl <= currentLevel;
+
+                return (
+                  <button
+                    key={mission.id}
+                    type="button"
+                    onClick={() => isUnlocked && onSelectLevel(lvl)}
+                    disabled={!isUnlocked}
+                    aria-label={`Missão ${mission.id}: ${mission.title} — ${isCompleted ? 'concluída' : isCurrent ? 'atual' : isUnlocked ? 'disponível' : 'bloqueada'}`}
+                    className={`w-full min-w-0 rounded-xl border p-3 text-left transition-all ${isCurrent
+                      ? 'bg-emerald-900/70 border-amber-300/80 ring-2 ring-amber-400/30 shadow-lg shadow-emerald-950/50'
+                      : isCompleted
+                      ? 'bg-emerald-950/65 border-emerald-400/45'
+                      : isUnlocked
+                      ? 'bg-slate-900/90 border-teal-400/35 hover:border-emerald-300/70'
+                      : 'bg-slate-950/70 border-white/10 opacity-65 cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[9px] font-black tracking-[0.14em] uppercase text-emerald-300">
+                        Missão {String(mission.id).padStart(2, '0')} · Fase {lvl}
+                      </span>
+                      {isCompleted ? (
+                        <Check className="w-4 h-4 text-emerald-300 shrink-0" />
+                      ) : isUnlocked ? (
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${isCurrent ? 'bg-amber-300 animate-pulse' : 'bg-sky-300'}`} />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      )}
+                    </div>
+                    <strong className="block mt-1 text-xs font-display font-black text-white leading-snug">
+                      {mission.title}
+                    </strong>
+                    <span className="block mt-1 text-[10px] text-emerald-100/65 leading-snug">
+                      {mission.area}
+                    </span>
+                    <span className="block mt-2 text-[9px] text-white/45">
+                      {mission.words.length} palavras · {isCompleted ? 'Concluída' : isCurrent ? 'Sua missão atual' : isUnlocked ? 'Disponível para jogar' : 'Bloqueada'}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-            <h3 className="font-display font-black text-sm text-white">
-              Planeta Terra
-            </h3>
-            <p className="text-xs text-emerald-100/75 leading-relaxed">
-              Área pronta para receber os novos capítulos e fases do Planeta Terra.
-            </p>
           </section>
         )}
       </main>
