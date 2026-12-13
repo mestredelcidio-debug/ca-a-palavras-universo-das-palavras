@@ -422,7 +422,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                   <Globe className="w-5 h-5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h3 className="font-display font-black text-sm text-white">Fase 2 · Planeta Terra</h3>
+                  <h3 className="font-display font-black text-sm text-white">Mundo 2 · Planeta Terra</h3>
                   <p className="text-[10px] text-emerald-100/75">100 missões · 600 palavras exclusivas</p>
                 </div>
                 <strong className="text-xs font-mono text-emerald-300">{earthCompletedCount}/100</strong>
