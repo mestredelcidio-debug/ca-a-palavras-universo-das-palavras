@@ -10,6 +10,8 @@ import { DEFAULT_PROFILE, loadUserProfile, saveUserProfile } from '../src/utils/
 import { AVATARS } from '../src/data/themes.ts';
 import { GAME_MODES } from '../src/data/gameModes.ts';
 import { IN_GAME_POWERUPS } from '../src/data/inGamePowerups.ts';
+import { GLOBAL_MISSIONS, generateChapterMissions } from '../src/data/missions.ts';
+import { SHOP_BUNDLES } from '../src/data/shopBundles.ts';
 
 const TOTAL_LEVELS = 456;
 assert.equal(getWordLetters('EL NIÑO').length, 6, 'A letra ñ deve ser preservada no tabuleiro');
@@ -197,3 +199,23 @@ assert.ok(gameApp.includes('[item.id]: ((prev.ownedShopItems || {})[item.id] || 
 assert.ok(gameViewSource.includes('setTimeout(() => setGlassesActive(false), 60000)'), 'Óculos Mágico deve durar 60 segundos');
 assert.ok(gameViewSource.includes('setShieldActive(true);\n        setDefeatModalOpen(false);'), 'O item de Sobrevivência deve ativar o escudo');
 assert.ok(gameViewSource.includes('setTimeout(() => setRadarHighlightedCell(null), 8000)'), 'O Dicionário Rápido deve destacar a primeira letra por 8 segundos');
+
+
+// Auditoria da economia: moedas escassas, recompensas por marcos e combos transparentes.
+const sampleMissions = generateChapterMissions(1, 'Teste');
+assert.equal(sampleMissions.length, 30, 'Cada capítulo deve manter 30 missões');
+assert.equal(sampleMissions.filter(m => m.rewardCoins > 0).length, 6, 'Somente seis marcos por capítulo pagam moedas');
+assert.deepEqual(sampleMissions.filter(m => m.rewardCoins > 0).map(m => m.rewardCoins), [25, 50, 25, 50, 25, 50]);
+assert.deepEqual(GLOBAL_MISSIONS.map(m => m.rewardCoins), [25, 50, 50, 25, 50]);
+assert.ok(GLOBAL_MISSIONS.every(m => m.rewardCoins <= 50), 'Metas globais não podem pagar mais de 50 moedas por resgate');
+assert.equal(SHOP_BUNDLES.length, 3, 'A loja deve oferecer três cápsulas de itens');
+assert.ok(SHOP_BUNDLES.every(bundle => bundle.cost > 0 && bundle.contents.length >= 2), 'Cada combo precisa ter preço e conteúdo explícitos');
+assert.ok(SHOP_BUNDLES.every(bundle => bundle.contents.every(item => allConsumableIds.includes(item.itemId))), 'Os combos só podem conter itens existentes no jogo');
+assert.ok(gameApp.includes('const earnedCoins = 3 + Math.floor(Math.random() * 3)'), 'A conclusão de fase deve pagar apenas 3 a 5 moedas');
+assert.ok(gameApp.includes("item.category === 'bundle'"), 'A compra de combo deve creditar todos os itens do pacote');
+const adManagerSource = readFileSync('src/services/AdManager.ts', 'utf8');
+assert.ok(adManagerSource.includes('hasRewardedPlugin'), 'Anúncios recompensados exigem plugin nativo instalado');
+assert.ok(!adManagerSource.includes('window.confirm'), 'A versão web não pode simular anúncios recompensados');
+const rewardModalSource = readFileSync('src/components/RewardBoxesModal.tsx', 'utf8');
+assert.ok(rewardModalSource.includes('DAILY_AD_LIMIT = 3'), 'A central deve limitar anúncios recompensados a três por dia');
+assert.ok(rewardModalSource.includes('result.rewarded'), 'A recompensa depende da confirmação do SDK');

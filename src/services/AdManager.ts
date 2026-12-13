@@ -12,9 +12,12 @@ const StartIoAds = registerPlugin<StartIoPluginBridge>('StartIoPlugin');
 export class AdManager {
   private static instance: AdManager;
   private isNative: boolean = false;
+  private hasRewardedPlugin: boolean = false;
 
   private constructor() {
-    this.isNative = typeof window !== 'undefined' && !!(window as any).Capacitor && (window as any).Capacitor.isNativePlatform();
+    const capacitor = typeof window !== 'undefined' ? (window as any).Capacitor : null;
+    this.isNative = !!capacitor && typeof capacitor.isNativePlatform === 'function' && capacitor.isNativePlatform();
+    this.hasRewardedPlugin = this.isNative && typeof capacitor.isPluginAvailable === 'function' && capacitor.isPluginAvailable('StartIoPlugin');
   }
 
   public static getInstance(): AdManager {
@@ -24,15 +27,18 @@ export class AdManager {
     return AdManager.instance;
   }
 
+  public isRewardedAvailable(): boolean {
+    return this.hasRewardedPlugin;
+  }
+
   public async showRewarded(placement: 'rewarded_coins' | 'rewarded_powerup' | 'rewarded_revive' = 'rewarded_coins'): Promise<{ rewarded: boolean }> {
     try {
-      if (this.isNative) {
+      if (this.hasRewardedPlugin) {
         const result = await StartIoAds.showRewarded();
         return { rewarded: !!(result && result.rewarded) };
       } else {
-        console.log(`[Start.io Web Preview] Simulação de vídeo recompensado (${placement}) - App ID: 209408840`);
-        const confirmed = window.confirm('[Start.io Web Simulation] Assistir ao vídeo recompensado para resgatar sua recompensa?');
-        return { rewarded: confirmed };
+        console.info(`Anúncio recompensado indisponível: plataforma web ou plugin nativo ausente (${placement}).`);
+        return { rewarded: false };
       }
     } catch (err) {
       console.error('Erro ao exibir anúncio recompensado Start.io:', err);

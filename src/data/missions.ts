@@ -22,7 +22,7 @@ export const GLOBAL_MISSIONS: Mission[] = [
     category: 'words',
     currentProgress: 0,
     targetProgress: 8,
-    rewardCoins: 50,
+    rewardCoins: 25,
     tier: 1,
     maxTier: 10,
     isCompleted: false,
@@ -35,7 +35,7 @@ export const GLOBAL_MISSIONS: Mission[] = [
     category: 'levels',
     currentProgress: 0,
     targetProgress: 2,
-    rewardCoins: 60,
+    rewardCoins: 50,
     tier: 1,
     maxTier: 10,
     isCompleted: false,
@@ -48,7 +48,7 @@ export const GLOBAL_MISSIONS: Mission[] = [
     category: 'difficulty',
     currentProgress: 0,
     targetProgress: 1,
-    rewardCoins: 80,
+    rewardCoins: 50,
     tier: 1,
     maxTier: 8,
     isCompleted: false,
@@ -61,7 +61,7 @@ export const GLOBAL_MISSIONS: Mission[] = [
     category: 'streak',
     currentProgress: 0,
     targetProgress: 1,
-    rewardCoins: 40,
+    rewardCoins: 25,
     tier: 1,
     maxTier: 7,
     isCompleted: false,
@@ -74,7 +74,7 @@ export const GLOBAL_MISSIONS: Mission[] = [
     category: 'hints',
     currentProgress: 0,
     targetProgress: 1,
-    rewardCoins: 70,
+    rewardCoins: 50,
     tier: 1,
     maxTier: 5,
     isCompleted: false,
@@ -132,7 +132,7 @@ export function generateChapterMissions(chapterId: number, chapterName: string):
       category: tmpl.cat,
       currentProgress: 0,
       targetProgress: tmpl.target,
-      rewardCoins: tmpl.reward,
+      rewardCoins: (i + 1) % 5 === 0 ? ((i + 1) % 10 === 0 ? 50 : 25) : 0,
       tier: 1,
       maxTier: 1,
       isCompleted: false,
@@ -154,7 +154,7 @@ export function advanceMissionTier(mission: Mission): Mission {
 
   const nextTier = mission.tier + 1;
   let newTarget = mission.targetProgress;
-  let newReward = mission.rewardCoins + 25 * nextTier;
+  const newReward = mission.id === 'find_words_tier' || mission.id === 'daily_presence_tier' ? 25 : 50;
 
   if (mission.category === 'words') {
     newTarget = nextTier * 12;
