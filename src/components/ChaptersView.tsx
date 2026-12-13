@@ -57,7 +57,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
   const [showMissionsSection, setShowMissionsSection] = useState<boolean>(false);
 
   const hasMissions = Boolean(
-    currentChapter && onClaimMission && (chapterMissions.length > 0 || globalMissions.length > 0)
+    currentChapter && currentChapter.id !== 10 && onClaimMission && (chapterMissions.length > 0 || globalMissions.length > 0)
   );
   const hasUnclaimedMissions =
     chapterMissions.some(m => m.currentProgress >= m.targetProgress && !m.isClaimed) ||
@@ -160,7 +160,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
               <div
                 className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-400 transition-all duration-500"
                 style={{
-                  width: `${Math.min(100, Math.round((completedTotal / totalCampaignLevels) * 100))}%`
+                  width: `${Math.min(100, Math.round((completedSpaceTotal / totalCampaignLevels) * 100))}%`
                 }}
               />
             </div>
@@ -387,7 +387,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                   Planeta Terra
                 </h2>
                 <p className="text-[11px] text-emerald-200/80 truncate mt-0.5">
-                  Explore os capítulos do Planeta Terra
+                  100 missões para explorar a geografia do nosso planeta
                 </p>
               </div>
             </div>
