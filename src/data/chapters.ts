@@ -521,6 +521,7 @@ const ACTIVE_BASE_CHAPTERS = [
 
 export const CHAPTERS: ChapterData[] = ACTIVE_BASE_CHAPTERS.map(ch => ({
   ...ch,
+  rewardCoins: ch.id % 5 === 0 ? 50 : 25,
   bgOptions: getChapterBgOptions(ch.id, ch.subtitle, ch.bgGradient)
 }));
 
