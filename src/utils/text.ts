@@ -12,11 +12,11 @@ export function normalizePtBr(text: string): string {
     .toUpperCase();
 }
 
-// Extracts valid letters while preserving Portuguese accents and cedillas
+// Extracts valid letters while preserving Portuguese accents, cedillas, and Spanish ñ
 export function getWordLetters(text: string): string[] {
   return text
     .split('')
-    .filter(char => /[a-zA-ZáéíóúâêôãõçÁÉÍÓÚÂÊÔÃÕÇ]/u.test(char))
+    .filter(char => /[a-zA-ZáéíóúâêôãõçñÁÉÍÓÚÂÊÔÃÕÇÑ]/u.test(char))
     .map(c => c.toUpperCase());
 }
 
