@@ -30,7 +30,7 @@ export interface GameModeDefinition {
   defeatCondition: string;
   psychologicalTrigger: string;
   purchaseTriggerText: string;
-  consumableItem: ConsumableItem;
+  consumableItem?: ConsumableItem;
   uniqueItems: UniqueItem[];
   gridSize: number;
   wordCount: number;
@@ -168,15 +168,7 @@ export const GAME_MODES: GameModeDefinition[] = [
     victoryCondition: 'Traçar o caminho completo de todas as palavras em curva.',
     defeatCondition: 'Quebrar o caminho da palavra com direções proibidas.',
     psychologicalTrigger: 'Sensação de busca espacial complexa: o jogador acha o começo mas perde a curva.',
-    purchaseTriggerText: 'Perdeu a curva da palavra? Aponte a bússola para o caminho certo!',
-    consumableItem: {
-      id: 'bussola_curvas',
-      name: 'Bússola Guia',
-      description: 'Revela a direção exata da próxima curva da palavra que você está caçando.',
-      priceBRL: 'Anúncio',
-      coinsCost: 40,
-      iconName: 'Compass'
-    },
+    purchaseTriggerText: 'Use as dicas gerais se precisar de ajuda para encontrar o caminho.',
     uniqueItems: [],
     gridSize: 10,
     wordCount: 8,
@@ -251,11 +243,7 @@ export const GAME_MODES: GameModeDefinition[] = [
       coinsCost: 35,
       iconName: 'Sun'
     },
-    uniqueItems: [
-      { id: 'lupa_magica', name: 'Lupa Mágica', description: 'Revela 1 consoante', iconName: 'Search' },
-      { id: 'dicionario_simplificado', name: 'Dicionário Simplificado', description: 'Mostra dicas de vogais', iconName: 'Book' },
-      { id: 'guia_consoante', name: 'Guia de Consoante', description: 'Destaca uma consoante', iconName: 'Target' }
-    ],
+    uniqueItems: [],
     gridSize: 11,
     wordCount: 10,
     hasTimer: false,
@@ -292,11 +280,7 @@ export const GAME_MODES: GameModeDefinition[] = [
       coinsCost: 30,
       iconName: 'Clock'
     },
-    uniqueItems: [
-      { id: 'combo_dobro', name: 'Combo Dobro', description: 'Multiplicador de combo', iconName: 'Zap' },
-      { id: 'desacelerador', name: 'Desacelerador', description: 'Adiciona +1s por palavra', iconName: 'Clock' },
-      { id: 'refletor_erro', name: 'Refletor de Erro', description: 'Anula 1 erro', iconName: 'Shield' }
-    ],
+    uniqueItems: [],
     gridSize: 10,
     wordCount: 15,
     hasTimer: true,
@@ -324,20 +308,8 @@ export const GAME_MODES: GameModeDefinition[] = [
     victoryCondition: 'Revelar o capítulo completo da história e descobrir o desfecho.',
     defeatCondition: 'Nenhum tempo; retenção pura pela curiosidade narrativa.',
     psychologicalTrigger: 'Curiosidade insaciável sobre o desfecho da trama (Cliffhanger).',
-    purchaseTriggerText: 'Curioso para saber o final da história? Revele as pistas e não fique preso!',
-    consumableItem: {
-      id: 'dica_enredo',
-      name: 'Pena do Escritor (Dica de Enredo)',
-      description: 'Preenche a próxima lacuna da história e marca o termo na grade.',
-      priceBRL: 'Anúncio',
-      coinsCost: 30,
-      iconName: 'Feather'
-    },
-    uniqueItems: [
-      { id: 'pista_narrativa', name: 'Pista Narrativa', description: 'Revela 1 parágrafo', iconName: 'Book' },
-      { id: 'revelador_personagem', name: 'Revelador de Personagem', description: 'Mostra quem é o culpado', iconName: 'Search' },
-      { id: 'marco_historia', name: 'Marco da História', description: 'Salta 1 página', iconName: 'Flag' }
-    ],
+    purchaseTriggerText: 'Continue descobrindo a história com atenção às palavras encontradas.',
+    uniqueItems: [],
     gridSize: 11,
     wordCount: 10,
     hasTimer: false,
@@ -374,11 +346,7 @@ export const GAME_MODES: GameModeDefinition[] = [
       coinsCost: 30,
       iconName: 'Book'
     },
-    uniqueItems: [
-      { id: 'tradutor_automatico', name: 'Tradutor Automático', description: 'Tradução 1 palavra', iconName: 'Globe' },
-      { id: 'dicionario_visual', name: 'Dicionário Visual', description: 'Imagem da palavra', iconName: 'Image' },
-      { id: 'guia_gramatical', name: 'Guia Gramatical', description: 'Regra de tradução', iconName: 'Book' }
-    ],
+    uniqueItems: [],
     gridSize: 12,
     wordCount: 12,
     hasTimer: false,
@@ -415,11 +383,7 @@ export const GAME_MODES: GameModeDefinition[] = [
       coinsCost: 45,
       iconName: 'Shield'
     },
-    uniqueItems: [
-      { id: 'coracao_extra', name: 'Coração Extra', description: 'Recupera 1 vida', iconName: 'Heart' },
-      { id: 'imunidade_temporaria', name: 'Imunidade Temporária', description: '5s de imunidade', iconName: 'Shield' },
-      { id: 'curativo', name: 'Curativo', description: 'Repara dano', iconName: 'Heart' }
-    ],
+    uniqueItems: [],
     gridSize: 11,
     wordCount: 12,
     hasTimer: false,
@@ -447,20 +411,8 @@ export const GAME_MODES: GameModeDefinition[] = [
     victoryCondition: 'Encontrar todas as pistas e apontar o culpado.',
     defeatCondition: 'O criminoso fugir quando o tempo de investigação esgotar.',
     psychologicalTrigger: 'Sentimento de dedução e justiça; sensação de ser o Sherlock Holmes da partida.',
-    purchaseTriggerText: 'O suspeito está fugindo! Adquira pistas de investigação imediatas.',
-    consumableItem: {
-      id: 'pista_investigacao',
-      name: 'Pistas de Investigação',
-      description: 'Revela a localização exata da próxima pista do crime no tabuleiro.',
-      priceBRL: 'Anúncio',
-      coinsCost: 40,
-      iconName: 'Search'
-    },
-    uniqueItems: [
-      { id: 'lupa_detetive', name: 'Lupa do Detetive', description: 'Revela 1 suspeito', iconName: 'Search' },
-      { id: 'prova_crime', name: 'Prova do Crime', description: 'Mostra 1 pista', iconName: 'Target' },
-      { id: 'relatorio_policial', name: 'Relatório Policial', description: 'Resumo da investigação', iconName: 'Book' }
-    ],
+    purchaseTriggerText: 'Investigue as palavras e reúna as pistas para solucionar o caso.',
+    uniqueItems: [],
     gridSize: 12,
     wordCount: 10,
     hasTimer: true,
@@ -497,11 +449,7 @@ export const GAME_MODES: GameModeDefinition[] = [
       coinsCost: 40,
       iconName: 'Lock'
     },
-    uniqueItems: [
-      { id: 'amortecedor', name: 'Amortecedor', description: 'Reduz terremoto', iconName: 'Shuffle' },
-      { id: 'ancora_letra', name: 'Âncora de Letra', description: 'Fixa 1 palavra', iconName: 'Lock' },
-      { id: 'sensor_geologico', name: 'Sensor Geológico', description: 'Prevê terremoto', iconName: 'Zap' }
-    ],
+    uniqueItems: [],
     gridSize: 11,
     wordCount: 12,
     hasTimer: true,
@@ -529,20 +477,8 @@ export const GAME_MODES: GameModeDefinition[] = [
     victoryCondition: 'Concluir toda a cadeia sem quebrar o elo.',
     defeatCondition: 'Tentar circular palavras fora da ordem da corrente.',
     psychologicalTrigger: 'Atenção focada na letra final como âncora; quebra de hábitos tradicionais.',
-    purchaseTriggerText: 'Não encontra a palavra que começa com essa letra? Revele o Elo Perdido!',
-    consumableItem: {
-      id: 'elo_perdido',
-      name: 'Elo Perdido',
-      description: 'Mostra qual é a próxima palavra da corrente e onde ela começa.',
-      priceBRL: 'Anúncio',
-      coinsCost: 35,
-      iconName: 'Zap'
-    },
-    uniqueItems: [
-      { id: 'chave_corrente', name: 'Chave da Corrente', description: 'Desbloqueia elo', iconName: 'Link' },
-      { id: 'elo_mestre', name: 'Elo Mestre', description: 'Pula elo difícil', iconName: 'Zap' },
-      { id: 'detector_conexoes', name: 'Detector de Conexões', description: 'Destaca próxima', iconName: 'Search' }
-    ],
+    purchaseTriggerText: 'Encontre as palavras e construa a corrente até o final.',
+    uniqueItems: [],
     gridSize: 11,
     wordCount: 12,
     hasTimer: false,
@@ -570,20 +506,8 @@ export const GAME_MODES: GameModeDefinition[] = [
     victoryCondition: 'Varrer o tabuleiro e encontrar todos os termos escondidos na penumbra.',
     defeatCondition: 'Tempo limite na escuridão.',
     psychologicalTrigger: 'Imersão sensorial total: transformar a busca passiva numa exploração tátil íntima.',
-    purchaseTriggerText: 'Campo de visão muito estreito? Acenda a Lâmpada de Alta Potência!',
-    consumableItem: {
-      id: 'lampada_alta_potencia',
-      name: 'Lâmpada de Alta Potência',
-      description: 'Expande o círculo de luz em 300% durante a partida inteira.',
-      priceBRL: 'Anúncio',
-      coinsCost: 50,
-      iconName: 'Sun'
-    },
-    uniqueItems: [
-      { id: 'lanterna_extra', name: 'Lanterna Extra', description: 'Aumenta raio luz', iconName: 'Moon' },
-      { id: 'bateria_lanterna', name: 'Bateria de Lanterna', description: 'Tempo lanterna', iconName: 'Zap' },
-      { id: 'visao_noturna', name: 'Visão Noturna', description: 'Aclara grid', iconName: 'Sun' }
-    ],
+    purchaseTriggerText: 'Explore o tabuleiro com atenção e use as dicas gerais quando necessário.',
+    uniqueItems: [],
     gridSize: 12,
     wordCount: 14,
     hasTimer: true,
@@ -620,11 +544,7 @@ export const GAME_MODES: GameModeDefinition[] = [
       coinsCost: 60,
       iconName: 'Award'
     },
-    uniqueItems: [
-      { id: 'escudo_chefao', name: 'Escudo Chefão', description: 'Bloqueia armadilha', iconName: 'Shield' },
-      { id: 'bateria_chefao', name: 'Bateria Chefão', description: 'Pausa cronômetro', iconName: 'Zap' },
-      { id: 'lupa_chefao', name: 'Lupa Chefão', description: 'Revela 5 palavras', iconName: 'Search' }
-    ],
+    uniqueItems: [],
     gridSize: 20,
     wordCount: 40,
     hasTimer: true,
