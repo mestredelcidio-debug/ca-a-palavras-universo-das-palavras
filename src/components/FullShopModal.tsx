@@ -64,7 +64,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   }));
   const avatars = AVATARS.map(item => ({
     id: item.id, name: item.name, description: item.description, cost: item.price,
-    icon: UserRound, category: 'avatar' as const, detail: item.emoji, tag: 'AVATAR'
+    icon: UserRound, category: 'avatar' as const, detail: `${item.powerName}: ${item.powerDescription}`, tag: `${item.rarity} · AVATAR`, imagePath: item.imagePath
   }));
   const allItems = [...powerups, ...modeItems];
 
