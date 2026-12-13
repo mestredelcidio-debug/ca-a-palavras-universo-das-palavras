@@ -2,9 +2,9 @@ import { getPlanetEarthMissionByLevel } from './planetEarthMissions';
 
 /**
  * BANCO MESTRE DE PALAVRAS DO UNIVERSO DAS PALAVRAS
- * - Palavras exclusivas para cada um dos 15 Modos Especiais.
- * - 1.535 palavras exclusivas organizadas nas primeiras 256 missões da campanha.
- * - As missões 1–256 não repetem palavras; após a 256, o catálogo reinicia para manter 900 fases.
+ * - Pools independentes para os 15 Modos Especiais.
+ * - As primeiras 256 fases espaciais preservam sua sequência original de 1.536 palavras únicas.
+ * - As fases 257–356 usam as 100 missões exclusivas do Planeta Terra em planetEarthMissions.ts.
  */
 
 export const SPECIAL_MODE_WORD_POOLS: Record<number, string[]> = {
@@ -1612,9 +1612,9 @@ export function getSpecialModeWords(modeId: number, levelNumber: number, count: 
 }
 
 /**
- * Catálogo da campanha em ordem idêntica às 256 missões auditadas no Notion.
- * As 854 palavras da campanha principal vêm primeiro; em seguida, os 15 pools
- * especiais, ordenados pelo ID. Isso produz 1.535 palavras sem duplicações.
+ * Catálogo original da campanha espacial, preservado sem reordenar palavras.
+ * As primeiras 256 fases usam exatamente os primeiros 1.536 termos desta sequência.
+ * A nova fase Planeta Terra é consultada separadamente para não deslocar o conteúdo antigo.
  */
 const CAMPAIGN_WORDS: string[] = [
   ...MASTER_CAMPAIGN_WORDS,
@@ -1626,9 +1626,9 @@ const CAMPAIGN_WORDS: string[] = [
 
 /**
  * Obtém as palavras exatas da missão da campanha.
- * Missões 1–256 seguem o catálogo validado; a missão 256 tem 5 palavras.
- * A partir da 257, o catálogo reinicia para manter as 900 fases jogáveis,
- * sem alterar a sequência exclusiva das primeiras 256 missões.
+ * Fases 1–256 mantêm a sequência espacial original.
+ * Fases 257–356 retornam diretamente as seis palavras da missão correspondente do Planeta Terra.
+ * O fallback legado permanece apenas para níveis fora da campanha ativa.
  */
 export function getWordsForLevel(
   categoryId: string,
