@@ -96,7 +96,7 @@ export function generatePuzzle(
   const freshWords = getWordsForLevel(categoryId, effectiveLevel, 6, specialModeId);
 
   // Aumenta a grade somente quando a missão contém palavras maiores que 9 letras.
-  // O maior termo do catálogo tem 14 letras; nenhuma palavra é descartada por tamanho.
+  // A grade cresce para acomodar a maior palavra da missão; nenhum termo da campanha é descartado silenciosamente.
   const size = Math.max(baseConfig.size, ...freshWords.map(word => normalizePtBr(word).length));
   const config = { ...baseConfig, size };
 
