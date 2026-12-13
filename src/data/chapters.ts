@@ -485,9 +485,25 @@ const BASE_CHAPTERS: Omit<ChapterData, 'bgOptions'>[] = [
 
 // A campanha termina na fase 256: as fases 257–900 reutilizavam palavras.
 // Mantemos os oito primeiros capítulos completos e o capítulo 9 até a fase 256.
-const ACTIVE_BASE_CHAPTERS = BASE_CHAPTERS.slice(0, 9).map(ch =>
-  ch.id === 9 ? { ...ch, endLevel: 256 } : ch
-);
+const ACTIVE_BASE_CHAPTERS = [
+  ...BASE_CHAPTERS.slice(0, 9).map(ch =>
+    ch.id === 9 ? { ...ch, endLevel: 256 } : ch
+  ),
+  {
+    id: 10,
+    title: 'Fase 2',
+    subtitle: 'Planeta Terra',
+    biome: 'Continentes, oceanos & relevo',
+    description: 'Uma nova jornada por regiões, rios, montanhas, clima, geologia e geografia do nosso planeta.',
+    startLevel: 257,
+    endLevel: 356,
+    rewardCoins: 1800,
+    themeCategory: 'planeta_terra',
+    bgGradient: 'from-emerald-900 via-teal-950 to-slate-950',
+    accentColor: '#34d399',
+    iconName: 'Globe'
+  }
+];
 
 export const CHAPTERS: ChapterData[] = ACTIVE_BASE_CHAPTERS.map(ch => ({
   ...ch,
