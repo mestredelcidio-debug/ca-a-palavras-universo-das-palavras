@@ -12,9 +12,12 @@ const StartIoAds = registerPlugin<StartIoPluginBridge>('StartIoPlugin');
 export class AdManager {
   private static instance: AdManager;
   private isNative: boolean = false;
+  private hasRewardedPlugin: boolean = false;
 
   private constructor() {
-    this.isNative = typeof window !== 'undefined' && !!(window as any).Capacitor && (window as any).Capacitor.isNativePlatform();
+    const capacitor = typeof window !== 'undefined' ? (window as any).Capacitor : null;
+    this.isNative = !!capacitor && typeof capacitor.isNativePlatform === 'function' && capacitor.isNativePlatform();
+    this.hasRewardedPlugin = this.isNative && typeof capacitor.isPluginAvailable === 'function' && capacitor.isPluginAvailable('StartIoPlugin');
   }
 
   public static getInstance(): AdManager {
@@ -25,12 +28,12 @@ export class AdManager {
   }
 
   public isRewardedAvailable(): boolean {
-    return this.isNative;
+    return this.hasRewardedPlugin;
   }
 
   public async showRewarded(placement: 'rewarded_coins' | 'rewarded_powerup' | 'rewarded_revive' = 'rewarded_coins'): Promise<{ rewarded: boolean }> {
     try {
-      if (this.isNative) {
+      if (this.hasRewardedPlugin) {
         const result = await StartIoAds.showRewarded();
         return { rewarded: !!(result && result.rewarded) };
       } else {
