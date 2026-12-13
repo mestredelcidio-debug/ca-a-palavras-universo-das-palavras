@@ -55,7 +55,7 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
       }
       const nextClaims = [...claimedBoxes, box.id];
       setClaimedBoxes(nextClaims);
-      localStorage.setItem(getStorageKey(), JSON.stringify(nextClaims));
+      try { localStorage.setItem(getStorageKey(), JSON.stringify(nextClaims)); } catch {}
       onClaimCoins(box.coinsReward);
       setMessage(`Recompensa liberada: +${box.coinsReward} moedas!`);
       try { confetti({ particleCount: 70, spread: 65, origin: { y: 0.65 } }); } catch {}
