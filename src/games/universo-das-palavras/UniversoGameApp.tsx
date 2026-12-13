@@ -473,6 +473,8 @@ export const UniversoGameApp: React.FC = () => {
             difficulty={selectedDifficulty}
             puzzle={puzzle}
             coins={profile.coins}
+            currentAvatar={profile.currentAvatar}
+            onAvatarReward={(amount) => setProfile(prev => ({ ...prev, coins: prev.coins + amount }))}
             soundEnabled={settings.soundEnabled}
             activeMode={activeGameMode}
             onGoHome={() => setCurrentTab('home')}
