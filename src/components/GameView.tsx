@@ -40,6 +40,7 @@ import { AVATARS } from '../data/themes';
 import { TropicalPartyParticles, TropicalParticle } from './TropicalPartyParticles';
 import { playWordFoundChime, playHintSparkle, playLetterTick } from '../utils/audio';
 import { MatchFooterAd } from './MatchFooterAd';
+import { GameplayRewardAd } from './GameplayRewardAd';
 
 interface GameViewProps {
   levelNumber: number;
@@ -1228,7 +1229,10 @@ export const GameView: React.FC<GameViewProps> = ({
         </div>
       </div>
 
-      {/* 6. BANNER DE ANÚNCIO NO RODAPÉ DA PARTIDA */}
+      {/* Recompensa opcional: vídeo assistido durante a partida */}
+      <GameplayRewardAd onReward={onAvatarReward} />
+
+      {/* Banner publicitário exibido somente na tela de partida */}
       <MatchFooterAd />
 
       {avatarPromptOpen && equippedAvatar && (
