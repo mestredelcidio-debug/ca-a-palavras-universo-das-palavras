@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X, Play, Sparkles, Check, Film, Gift, Coins, Lock } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { REWARD_BOXES, RewardBox } from '../data/rewardBoxes';
@@ -11,7 +11,10 @@ interface RewardBoxesModalProps {
 }
 
 const DAILY_AD_LIMIT = 3;
-const getTodayKey = () => new Date().toISOString().slice(0, 10);
+const getTodayKey = () => {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+};
 const getStorageKey = () => `cosmic_rewarded_ads_${getTodayKey()}`;
 
 const readClaims = (): number[] => {
@@ -30,12 +33,16 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
   const adManager = useMemo(() => AdManager.getInstance(), []);
   const remaining = Math.max(0, DAILY_AD_LIMIT - claimedBoxes.length);
 
+  useEffect(() => {
+    if (isOpen) setClaimedBoxes(readClaims());
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handleWatchAd = async (box: RewardBox) => {
     if (loadingBoxId !== null || claimedBoxes.includes(box.id) || remaining <= 0) return;
     if (!adManager.isRewardedAvailable()) {
-      setMessage('Anúncios recompensados estão disponíveis somente no aplicativo Android com o Start.io configurado.');
+      setMessage('A integração nativa de anúncios ainda não está instalada nesta versão. Nenhuma moeda será liberada por simulação.');
       return;
     }
     setLoadingBoxId(box.id);
