@@ -21,6 +21,7 @@ import { GAME_MODES, GameModeDefinition, ConsumableItem } from '../../data/gameM
 import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
+import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
 
 const GLOBAL_MISSIONS_KEY = 'caca_palavras_global_missions_v2';
 const CHAPTER_MISSIONS_KEY = 'caca_palavras_chapter_missions_v2';
@@ -640,6 +641,9 @@ export const UniversoGameApp: React.FC = () => {
         currentTheme={profile.currentTheme}
         currentAvatar={profile.currentAvatar}
         onPurchase={(item) => {
+          // Premium cosmetics are reserved for paid offers, never for earned coins.
+          if ((item.category === 'theme' && PREMIUM_THEME_IDS.includes(item.id)) ||
+              (item.category === 'avatar' && PREMIUM_AVATAR_IDS.includes(item.id))) return;
           if (profile.coins < item.cost) return;
           setProfile(prev => {
             if (prev.coins < item.cost) return prev;
