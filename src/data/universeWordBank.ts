@@ -1,3 +1,5 @@
+import { getPlanetEarthMissionByLevel } from './planetEarthMissions';
+
 /**
  * BANCO MESTRE DE PALAVRAS DO UNIVERSO DAS PALAVRAS
  * - Palavras exclusivas para cada um dos 15 Modos Especiais.
@@ -1639,6 +1641,9 @@ export function getWordsForLevel(
   }
 
   const safeLevel = Math.max(1, Math.floor(levelNumber));
+  const earthMission = getPlanetEarthMissionByLevel(safeLevel);
+  if (earthMission) return [...earthMission.words];
+
   const total = CAMPAIGN_WORDS.length;
   const catalogMissionCount = Math.ceil(total / count);
   const startIndex =
