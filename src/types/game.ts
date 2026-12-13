@@ -68,6 +68,7 @@ export interface UserProfile {
   unlockedAvatars: string[];
   currentAvatar: string;
   achievements: Record<string, boolean>;
+  ownedShopItems?: Record<string, number>;
   stats: UserStats;
 }
 
