@@ -619,6 +619,15 @@ export const CATEGORIES: CategoryData[] = [
 ];
 
 export function getCategoryById(id: string): CategoryData {
+  if (id === 'natureza') {
+    return {
+      id: 'natureza',
+      title: 'Natureza',
+      description: 'Ecologia, biomas, plantas, fungos, algas e conservação.',
+      iconName: 'Trees',
+      words: []
+    };
+  }
   if (id === 'planeta_terra') {
     return {
       id: 'planeta_terra',
