@@ -469,6 +469,7 @@ export const UniversoGameApp: React.FC = () => {
         {/* VIEW 2: GAMEPLAY SCREEN (Dynamic Brazilian Words & Multi-Difficulty Grid) */}
         {currentTab === 'game' && (
           <GameView
+            key={activeLevel}
             levelNumber={activeLevel}
             difficulty={selectedDifficulty}
             puzzle={puzzle}
