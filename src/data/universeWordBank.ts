@@ -1,8 +1,8 @@
 /**
  * BANCO MESTRE DE PALAVRAS DO UNIVERSO DAS PALAVRAS
  * - Palavras exclusivas para cada um dos 15 Modos Especiais.
- * - Milhares de palavras exclusivas para os 30 Capítulos e 900 Fases.
- * - Algoritmo determinístico com ZERO repetições de palavras entre fases.
+ * - 1.535 palavras exclusivas organizadas nas primeiras 256 missões da campanha.
+ * - As missões 1–256 não repetem palavras; após a 256, o catálogo reinicia para manter 900 fases.
  */
 
 export const SPECIAL_MODE_WORD_POOLS: Record<number, string[]> = {
