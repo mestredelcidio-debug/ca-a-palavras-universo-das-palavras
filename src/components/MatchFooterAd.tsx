@@ -1,25 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 /**
  * Adcash 728x90 Banner (Zone: 12259722)
- * Rotates automatically every 15 seconds silently.
+ * Remains mounted for the duration of the gameplay screen; no forced refresh.
  * Responsive scaled container to fit mobile screens cleanly without clipping.
  */
 export const MatchFooterAd: React.FC = () => {
-  const [adCycle, setAdCycle] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.48);
-
-  // Auto-refresh ad silently every 15 seconds
-  useEffect(() => {
-    const cycleTimer = setInterval(() => {
-      setAdCycle(prev => prev + 1);
-    }, 15000);
-
-    return () => {
-      clearInterval(cycleTimer);
-    };
-  }, []);
 
   // Compute responsive scale for 728px banner based on container width
   useEffect(() => {
@@ -85,8 +73,7 @@ export const MatchFooterAd: React.FC = () => {
           }}
         >
           <iframe
-            key={adCycle}
-            title={`match-ad-${adCycle}`}
+            title="Anúncio durante a partida"
             srcDoc={adHtml}
             width="728"
             height="90"
