@@ -134,7 +134,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="font-display font-black text-sm sm:text-base text-white tracking-wide uppercase truncate">
-                    Palavras Espaciais
+                    Mundo 1 · Palavras Espaciais
                   </h2>
                   <span className="px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300 text-[10px] font-bold shrink-0">
                     {spaceChapters.length} Capítulos
