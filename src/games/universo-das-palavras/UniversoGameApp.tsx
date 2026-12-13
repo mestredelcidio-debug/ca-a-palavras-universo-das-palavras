@@ -184,7 +184,7 @@ export const UniversoGameApp: React.FC = () => {
       const lvl = profile.currentLevel || 1;
       const chap = getChapterForLevel(lvl);
       const seed = 1000 + lvl * 47;
-      const newPuzzle = generatePuzzle(chap.themeCategory, 'medium', seed, lvl);
+      const newPuzzle = generatePuzzle(chap.themeCategory, 'medium', seed, lvl, mode.id);
 
       setActiveLevel(lvl);
       setActiveSelectedLevel(lvl);
