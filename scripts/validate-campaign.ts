@@ -7,6 +7,7 @@ import { getWordsForLevel } from '../src/data/universeWordBank.ts';
 import { generatePuzzle } from '../src/utils/puzzleGenerator.ts';
 import { getWordLetters, normalizePtBr, normalizePtBrChar } from '../src/utils/text.ts';
 import { DEFAULT_PROFILE, loadUserProfile, saveUserProfile } from '../src/utils/storage.ts';
+import { AVATARS } from '../src/data/themes.ts';
 
 const TOTAL_LEVELS = 456;
 assert.equal(getWordLetters('EL NIÑO').length, 6, 'A letra ñ deve ser preservada no tabuleiro');
@@ -129,6 +130,24 @@ fakeStorage.setItem(
 );
 assert.equal(loadUserProfile().currentLevel, 456, 'O limite de campanha salvo deve ser 456');
 
+// Auditoria dos 20 avatares: catálogo, arquivos SVG, poderes e integrações.
+assert.equal(AVATARS.length, 20, 'A loja deve disponibilizar exatamente 20 avatares');
+assert.equal(new Set(AVATARS.map(avatar => avatar.id)).size, AVATARS.length, 'Há IDs de avatares duplicados');
+const gameViewSource = readFileSync('src/components/GameView.tsx', 'utf8');
+const shopSource = readFileSync('src/components/FullShopModal.tsx', 'utf8');
+for (const avatar of AVATARS) {
+  assert.ok(avatar.name.trim(), 'Avatar sem nome: ' + avatar.id);
+  assert.ok(avatar.powerName.trim() && avatar.powerDescription.trim(), 'Avatar sem habilidade: ' + avatar.id);
+  assert.ok(gameViewSource.includes("'" + avatar.id + "'"), 'Habilidade sem tratamento no jogo: ' + avatar.id);
+  const svg = readFileSync('public' + avatar.imagePath, 'utf8');
+  assert.ok(svg.includes('<svg') && svg.includes('viewBox'), 'Retrato SVG inválido: ' + avatar.imagePath);
+}
+assert.ok(shopSource.includes('AVATARS.map'), 'A loja não está renderizando o catálogo de avatares');
+assert.ok(shopSource.includes('item.imagePath'), 'A loja não exibe o retrato do avatar');
+assert.ok(gameViewSource.includes('equippedAvatar.imagePath'), 'O HUD não exibe o avatar equipado');
+assert.ok(gameViewSource.includes('setAvatarAbilityUsed(false)'), 'A habilidade não é liberada ao iniciar nova missão');
+assert.ok(gameViewSource.includes('setAvatarPromptShown(false)'), 'O aviso de habilidade não reinicia na nova missão');
+
 // Verificações de integração visual e progressão no código da aplicação.
 const chaptersView = readFileSync('src/components/ChaptersView.tsx', 'utf8');
 const gameApp = readFileSync('src/games/universo-das-palavras/UniversoGameApp.tsx', 'utf8');
@@ -139,6 +158,8 @@ assert.ok(chaptersView.includes('isUnlocked = isCompleted || lvl <= currentLevel
 assert.ok(gameApp.includes('const MAX_CAMPAIGN_LEVEL = 456'));
 assert.ok(gameApp.includes('const nextLvl = Math.min(level + 1, MAX_CAMPAIGN_LEVEL)'));
 assert.ok(gameApp.includes('saveUserProfile(profile)'));
+assert.ok(gameApp.includes('key={gameSessionId}'), 'Cada tentativa precisa montar uma nova sessão de jogo');
+assert.ok(gameApp.includes('setGameSessionId(previous => previous + 1)'), 'A sessão não é renovada ao iniciar/repetir fases');
 
 console.log(
   'AUDITORIA OK: 456 fases geradas; ' +
