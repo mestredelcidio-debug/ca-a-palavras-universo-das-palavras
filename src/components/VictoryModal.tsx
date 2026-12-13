@@ -154,7 +154,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col gap-2 w-full">
+        <div className="flex flex-col gap-2 w-full mb-2">
           <button
             onClick={() => {
               if (timerRef.current) clearInterval(timerRef.current);
@@ -165,7 +165,8 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
             <span>PRÓXIMA MISSÃO</span>
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
-          </>
+        </div>
+        </>
         ) : (
           <div className="w-full mb-3 p-3 rounded-2xl bg-amber-950/50 border border-amber-400/40 text-amber-200 text-sm font-bold">
             Você concluiu as 256 fases sem repetir palavras! A campanha chegou ao fim.
