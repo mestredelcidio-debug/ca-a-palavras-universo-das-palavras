@@ -663,8 +663,7 @@ export const GameView: React.FC<GameViewProps> = ({
 
   // Consume Mode Power-Up Action
   const handleUseModeConsumable = () => {
-    if (!activeMode) return;
-    const item = activeMode.consumableItem;
+    if (!activeMode?.consumableItem) return;
 
     playHintSparkle(soundEnabled, 0.8);
     confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
@@ -704,9 +703,6 @@ export const GameView: React.FC<GameViewProps> = ({
       case 12:
         setIsStabilized(true);
         setTimeout(() => setIsStabilized(false), 20000);
-        break;
-      case 14:
-        setFlashlightBoosted(true);
         break;
       case 15:
         setTimeRemaining(prev => prev + 30);
@@ -945,19 +941,17 @@ export const GameView: React.FC<GameViewProps> = ({
               )}
             </div>
 
-            <button
-              onClick={handleUseModeConsumable}
-              className="py-1 px-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 font-display font-black text-[10px] uppercase tracking-wide shadow-md active:scale-95 transition-all flex items-center gap-1 shrink-0 cursor-pointer"
-              title={`Usar ${activeMode.consumableItem.name} (${activeMode.consumableItem.coinsCost} moedas)`}
-            >
-              <Zap className="w-3 h-3 fill-slate-950" />
-              <span className="truncate max-w-[110px]">
-                {activeMode.consumableItem.name}
-              </span>
-              <span className="text-[9px] font-mono opacity-80">
-                ({activeMode.consumableItem.coinsCost}🪙)
-              </span>
-            </button>
+            {activeMode.consumableItem && (
+              <button
+                onClick={handleUseModeConsumable}
+                className="py-1 px-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 font-display font-black text-[10px] uppercase tracking-wide shadow-md active:scale-95 transition-all flex items-center gap-1 shrink-0 cursor-pointer"
+                title={`Usar ${activeMode.consumableItem.name} (${activeMode.consumableItem.coinsCost} moedas)`}
+              >
+                <Zap className="w-3 h-3 fill-slate-950" />
+                <span className="truncate max-w-[110px]">{activeMode.consumableItem.name}</span>
+                <span className="text-[9px] font-mono opacity-80">({activeMode.consumableItem.coinsCost}🪙)</span>
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -1253,25 +1247,25 @@ export const GameView: React.FC<GameViewProps> = ({
               {defeatReason}
             </p>
 
-             <div className="w-full p-3 rounded-2xl bg-amber-400/10 border border-amber-400/30 mb-4 flex flex-col gap-1 text-left">
-              <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider">
-                ⚡ Salvar a Partida Imediatamente:
-              </span>
-              <span className="font-display font-black text-sm text-white">
-                {activeMode.consumableItem.name}
-              </span>
-              <p className="text-[10px] text-white/70">
-                {activeMode.consumableItem.description}
-              </p>
-            </div>
+             {activeMode.consumableItem && (
+              <div className="w-full p-3 rounded-2xl bg-amber-400/10 border border-amber-400/30 mb-4 flex flex-col gap-1 text-left">
+                <span className="text-[10px] font-black uppercase text-amber-400 tracking-wider">
+                  ⚡ Salvar a Partida Imediatamente:
+                </span>
+                <span className="font-display font-black text-sm text-white">{activeMode.consumableItem.name}</span>
+                <p className="text-[10px] text-white/70">{activeMode.consumableItem.description}</p>
+              </div>
+            )}
 
             <div className="w-full flex flex-col gap-2">
-              <button
-                onClick={handleUseModeConsumable}
-                className="w-full h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-display font-black text-xs uppercase tracking-wide flex items-center justify-center gap-1 shadow-lg active:scale-95 transition-transform cursor-pointer"
-              >
-                <span>Salvar & Continuar Fase</span>
-              </button>
+              {activeMode.consumableItem && (
+                <button
+                  onClick={handleUseModeConsumable}
+                  className="w-full h-11 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-display font-black text-xs uppercase tracking-wide flex items-center justify-center gap-1 shadow-lg active:scale-95 transition-transform cursor-pointer"
+                >
+                  <span>Salvar & Continuar Fase</span>
+                </button>
+              )}
 
               <button
                 onClick={() => {
