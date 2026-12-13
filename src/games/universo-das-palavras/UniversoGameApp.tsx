@@ -68,6 +68,7 @@ export const UniversoGameApp: React.FC = () => {
   // Navigation tab: 'home' | 'game' | 'chapters' | 'shop'
   const [currentTab, setCurrentTab] = useState<'home' | 'game' | 'chapters' | 'shop'>('home');
   const [activeLevel, setActiveLevel] = useState<number>(profile.currentLevel || 1);
+  const [gameSessionId, setGameSessionId] = useState<number>(0);
   const [activeSelectedLevel, setActiveSelectedLevel] = useState<number>(profile.currentLevel || 1);
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('medium');
   const [selectedGameMode, setSelectedGameMode] = useState<GameModeDefinition>(() => GAME_MODES[0]);
@@ -168,6 +169,7 @@ export const UniversoGameApp: React.FC = () => {
       const newPuzzle = generatePuzzle(chap.themeCategory, diff, seed, lvl);
 
       setActiveGameMode(null); // Standard Campaign mode without constraints
+      setGameSessionId(previous => previous + 1);
       setActiveLevel(lvl);
       setActiveSelectedLevel(lvl);
       setCurrentChapter(chap);
@@ -182,6 +184,7 @@ export const UniversoGameApp: React.FC = () => {
   const handlePlaySpecialMode = useCallback(
     (mode: GameModeDefinition) => {
       setActiveGameMode(mode);
+      setGameSessionId(previous => previous + 1);
       const lvl = profile.currentLevel || 1;
       const chap = getChapterForLevel(lvl);
       const seed = 1000 + lvl * 47;
@@ -469,7 +472,7 @@ export const UniversoGameApp: React.FC = () => {
         {/* VIEW 2: GAMEPLAY SCREEN (Dynamic Brazilian Words & Multi-Difficulty Grid) */}
         {currentTab === 'game' && (
           <GameView
-            key={activeLevel}
+            key={gameSessionId}
             levelNumber={activeLevel}
             difficulty={selectedDifficulty}
             puzzle={puzzle}
