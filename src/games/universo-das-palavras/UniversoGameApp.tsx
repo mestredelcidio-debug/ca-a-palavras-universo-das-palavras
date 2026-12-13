@@ -20,7 +20,6 @@ import { isGiftAvailableToday } from '../../data/dailyGifts';
 import { GAME_MODES, GameModeDefinition, ConsumableItem } from '../../data/gameModes';
 import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
-import { SHOP_BUNDLES } from '../../data/shopBundles';
 
 const GLOBAL_MISSIONS_KEY = 'caca_palavras_global_missions_v2';
 const CHAPTER_MISSIONS_KEY = 'caca_palavras_chapter_missions_v2';
@@ -644,14 +643,7 @@ export const UniversoGameApp: React.FC = () => {
           setProfile(prev => {
             if (prev.coins < item.cost) return prev;
             const next = { ...prev, coins: prev.coins - item.cost };
-            if (item.category === 'bundle') {
-              const bundle = SHOP_BUNDLES.find(entry => entry.id === item.id);
-              if (!bundle) return prev;
-              next.ownedShopItems = { ...(prev.ownedShopItems || {}) };
-              bundle.contents.forEach(content => {
-                next.ownedShopItems![content.itemId] = (next.ownedShopItems![content.itemId] || 0) + content.quantity;
-              });
-            } else if (item.category === 'theme') {
+            if (item.category === 'theme') {
               next.unlockedThemes = Array.from(new Set([...(prev.unlockedThemes || []), item.id]));
             } else if (item.category === 'avatar') {
               next.unlockedAvatars = Array.from(new Set([...(prev.unlockedAvatars || []), item.id]));

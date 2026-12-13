@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import {
-  X, Gem, Coins, Star, Package, Zap, UserRound, Palette,
+  X, Gem, Coins, Star, Zap, UserRound, Palette,
   Sparkles, Shield, Search, Compass, Check,
   Rocket, Gift, ShoppingBag
 } from 'lucide-react';
 import { IN_GAME_POWERUPS } from '../data/inGamePowerups';
 import { GAME_MODES } from '../data/gameModes';
 import { THEMES, AVATARS } from '../data/themes';
-import { SHOP_BUNDLES } from '../data/shopBundles';
+import { ShopItemArtwork, SHOP_COSMIC_HERO_IMAGE } from './ShopItemArtwork';
 
-type ShopCategory = 'destaques' | 'itens' | 'caixas' | 'avatares' | 'temas' | 'moedas';
-type PurchaseCategory = 'powerup' | 'mode' | 'theme' | 'avatar' | 'bundle';
+type ShopCategory = 'destaques' | 'itens' | 'avatares' | 'temas' | 'moedas';
+type PurchaseCategory = 'powerup' | 'mode' | 'theme' | 'avatar';
 
 interface ShopPurchase {
   id: string;
@@ -35,7 +35,6 @@ interface FullShopModalProps {
 const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
   { id: 'destaques', label: 'Destaques', icon: Star },
   { id: 'itens', label: 'Itens', icon: Zap },
-  { id: 'caixas', label: 'Caixas', icon: Package },
   { id: 'avatares', label: 'Avatares', icon: UserRound },
   { id: 'temas', label: 'Temas', icon: Palette },
   { id: 'moedas', label: 'Moedas', icon: Coins }
@@ -75,7 +74,6 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
     icon: UserRound, category: 'avatar' as const, detail: `${item.powerName}: ${item.powerDescription}`, tag: `${item.rarity} · AVATAR`, imagePath: item.imagePath, imageIndex: item.imageIndex
   }));
   const allItems = [...powerups, ...modeItems].map((item, imageIndex) => ({ ...item, imageIndex }));
-  const bundles = SHOP_BUNDLES.map(bundle => ({ id: bundle.id, name: bundle.name, description: bundle.description, cost: bundle.cost, icon: Package, category: 'bundle' as const, detail: bundle.highlight, tag: 'CONTEÚDO GARANTIDO', contentsLabel: bundle.contents.map(item => item.label).join(' + ') }));
 
   // Ofertas em destaque usam o mesmo preço e o mesmo saldo do item real.
   const featured = [
@@ -86,31 +84,32 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   ];
 
   const visibleItems = category === 'itens' ? allItems
-    : category === 'caixas' ? bundles
     : category === 'temas' ? themes
     : category === 'avatares' ? avatars
     : category === 'destaques' ? featured : [];
 
   const renderItem = (item: any) => {
     const purchaseId = item.linkedId || item.id;
-    const alreadyOwned = item.category === 'bundle' ? false : item.category === 'theme'
+    const alreadyOwned = item.category === 'theme'
       ? unlockedThemes.includes(item.id)
       : item.category === 'avatar'
         ? unlockedAvatars.includes(item.id)
         : (ownedItems[purchaseId] || 0) > 0;
     const active = (item.category === 'theme' && currentTheme === item.id) ||
       (item.category === 'avatar' && currentAvatar === item.id);
-    const Icon = item.icon || Package;
     return (
       <article key={item.id} className="group relative overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-b from-indigo-950/95 via-slate-950 to-[#080b20] p-3 shadow-[0_8px_25px_rgba(0,0,0,.35)] transition hover:border-cyan-300/60 hover:shadow-[0_0_22px_rgba(34,211,238,.18)]">
         <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-fuchsia-500/10 blur-2xl transition group-hover:bg-cyan-400/20" />
         <div className="relative flex items-start gap-3">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-fuchsia-300/30 bg-gradient-to-br from-violet-600/40 to-cyan-500/20 text-cyan-200 shadow-inner">
-            {item.category === 'avatar' && item.imagePath
-              ? <div role="img" aria-label={item.name} className="h-full w-full bg-no-repeat" style={{ backgroundImage: `url(${item.imagePath})`, backgroundSize: '500% 400%', backgroundPosition: `${(item.imageIndex % 5) * 25}% ${Math.floor(item.imageIndex / 5) * (100 / 3)}%` }} />
-              : (item.category === 'theme' || item.category === 'powerup' || item.category === 'mode')
-                ? <div role="img" aria-label={item.name} className="h-full w-full bg-no-repeat" style={{ backgroundImage: 'url(/images/cinematic-catalog-atlas.svg)', backgroundSize: '600% 500%', backgroundPosition: `${((item.imageIndex ?? 0) % 6) * 20}% ${Math.floor((item.imageIndex ?? 0) / 6) * 25}%` }} />
-                : <Icon size={27} />}
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-fuchsia-300/35 bg-slate-950 text-cyan-200 shadow-inner">
+            <ShopItemArtwork
+              id={item.id}
+              linkedId={item.linkedId}
+              category={item.category}
+              name={item.name}
+              imagePath={item.imagePath}
+              imageIndex={item.imageIndex}
+            />
           </div>
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
@@ -120,7 +119,6 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
             <h3 className="text-sm font-black leading-tight text-white">{item.name}</h3>
             <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-indigo-100/70">{item.description}</p>
             <p className="mt-1 text-[10px] font-bold text-cyan-200/80">{item.detail}</p>
-            {item.category === 'bundle' && <p className="mt-1 text-[10px] leading-snug text-emerald-200">{item.contentsLabel}</p>}
           </div>
         </div>
         <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
@@ -162,8 +160,33 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
           </nav>
 
           <main className="min-h-0 overflow-y-auto p-3 sm:p-5">
-            {category === 'destaques' && <section className="mb-4 overflow-hidden rounded-2xl border border-fuchsia-300/30 bg-[radial-gradient(circle_at_80%_30%,rgba(236,72,153,.28),transparent_35%),linear-gradient(110deg,#25104f,#10143b_55%,#082c4a)] p-4 sm:p-5"><div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center"><div className="max-w-xl"><span className="rounded-full border border-amber-300/40 bg-amber-300/10 px-2.5 py-1 text-[9px] font-black tracking-[.2em] text-amber-200">OFERTA EM DESTAQUE</span><h3 className="mt-2 text-xl font-black text-white sm:text-3xl">Pacote Cósmico</h3><p className="mt-1 text-xs text-indigo-100/80 sm:text-sm">Tudo o que você precisa para ir mais longe na exploração do universo.</p></div><div className="text-5xl drop-shadow-[0_0_18px_rgba(250,204,21,.6)]">🚀✨</div></div></section>}
-            <div className="mb-3 flex items-center justify-between"><div><h3 className="text-base font-black text-white sm:text-lg">{tabs.find(t => t.id === category)?.label} da Loja</h3><p className="text-[10px] text-indigo-100/55">{category === 'destaques' ? 'Seleção especial para exploradores' : category === 'moedas' ? 'Recompensas de moedas' : category === 'caixas' ? 'Combos com conteúdo fixo e desconto' : 'Escolha seu próximo item'}</p></div><span className="rounded-full border border-cyan-300/20 bg-cyan-950/40 px-3 py-1 text-[10px] font-bold text-cyan-200">SALDO: {money(coins)} ¢</span></div>
+            {category === 'destaques' && (
+              <section className="relative mb-4 overflow-hidden rounded-2xl border border-fuchsia-300/35 bg-[#120b2e] p-4 sm:p-5">
+                <img
+                  src={SHOP_COSMIC_HERO_IMAGE}
+                  alt="Arsenal Cósmico"
+                  referrerPolicy="no-referrer"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b0720]/95 via-[#140d36]/80 to-transparent" />
+                <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                  <div className="max-w-xl">
+                    <span className="rounded-full border border-amber-300/40 bg-amber-300/15 px-2.5 py-1 text-[9px] font-black tracking-[.2em] text-amber-200">OFERTA EM DESTAQUE</span>
+                    <h3 className="mt-2 text-xl font-black text-white sm:text-3xl">Arsenal Cósmico</h3>
+                    <p className="mt-1 text-xs text-indigo-100/85 sm:text-sm">Tudo o que você precisa para ir mais longe na exploração do universo.</p>
+                  </div>
+                  <div className="h-24 w-40 shrink-0 overflow-hidden rounded-xl border border-cyan-300/40 shadow-[0_0_25px_rgba(34,211,238,.25)] sm:h-28 sm:w-48">
+                    <img
+                      src={SHOP_COSMIC_HERO_IMAGE}
+                      alt="Equipamentos em destaque da Loja Cósmica"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+              </section>
+            )}
+            <div className="mb-3 flex items-center justify-between"><div><h3 className="text-base font-black text-white sm:text-lg">{tabs.find(t => t.id === category)?.label} da Loja</h3><p className="text-[10px] text-indigo-100/55">{category === 'destaques' ? 'Seleção especial para exploradores' : category === 'moedas' ? 'Recompensas de moedas' : 'Escolha seu próximo item'}</p></div><span className="rounded-full border border-cyan-300/20 bg-cyan-950/40 px-3 py-1 text-[10px] font-bold text-cyan-200">SALDO: {money(coins)} ¢</span></div>
             {category === 'moedas' ? <div className="rounded-2xl border border-amber-300/20 bg-slate-950/60 p-5 text-center"><div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-300"><Coins size={34}/></div><h3 className="text-lg font-black">Recompensas por anúncios</h3><p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-slate-300">Os anúncios recompensados só liberam moedas após confirmação do SDK nativo. A integração Android ainda precisa ser instalada e validada; por enquanto, use a Central de Recompensas para consultar a disponibilidade.</p></div> : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{visibleItems.map(renderItem)}</div>}
           </main>
         </div>
