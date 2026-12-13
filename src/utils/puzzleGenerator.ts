@@ -63,14 +63,15 @@ export function getDifficultyConfig(_difficulty?: Difficulty): {
   wordCount: number;
   directions: [number, number][];
 } {
-  // Always fixed at 6 words per user specification
+  // Grade base 9x9 e seis palavras por missão; amplia quando uma palavra exige mais espaço.
   return { size: 9, wordCount: 6, directions: MEDIUM_DIRECTIONS };
 }
 
 /**
  * Attempts to place words on the grid preserving Portuguese accents.
  * Retries if placement density is too high or words fail.
- * Always maintains exactly 6 fresh, non-repeating words per level.
+ * Preserves the exact words of each campaign mission, including the final 5-word mission.
+ * Expands the grid only when a mission contains a word longer than the base 9x9 grid.
  */
 export function generatePuzzle(
   categoryId: string,
@@ -121,7 +122,7 @@ export function generatePuzzle(
     // Ordena do maior para o menor para facilitar encaixe
     targetWords.sort((a, b) => normalizePtBr(b).length - normalizePtBr(a).length);
 
-    // Grid vazio 9x9
+    // Grid vazio com tamanho calculado para acomodar a maior palavra da missão.
     const grid: string[][] = Array.from({ length: size }, () => Array(size).fill(''));
     const placedWords: PlacedWord[] = [];
     let allPlaced = true;
@@ -207,7 +208,7 @@ function tryPlaceWord(
     const dir = shuffledDirs[Math.floor(rng() * shuffledDirs.length)];
     const [dRow, dCol] = dir;
 
-    // Calcula os limites de início no grid 9x9
+    // Calcula os limites de início dentro do tamanho atual do grid.
     const minRow = dRow < 0 ? len - 1 : 0;
     const maxRow = dRow > 0 ? size - len : size - 1;
     const minCol = dCol < 0 ? len - 1 : 0;
