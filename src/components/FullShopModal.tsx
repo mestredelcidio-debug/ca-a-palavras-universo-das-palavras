@@ -94,8 +94,10 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
       <article key={item.id} className="group relative overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-b from-indigo-950/95 via-slate-950 to-[#080b20] p-3 shadow-[0_8px_25px_rgba(0,0,0,.35)] transition hover:border-cyan-300/60 hover:shadow-[0_0_22px_rgba(34,211,238,.18)]">
         <div className="absolute -right-8 -top-8 h-24 w-24 rounded-full bg-fuchsia-500/10 blur-2xl transition group-hover:bg-cyan-400/20" />
         <div className="relative flex items-start gap-3">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-fuchsia-300/30 bg-gradient-to-br from-violet-600/40 to-cyan-500/20 text-cyan-200 shadow-inner">
-            <Icon size={27} />
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-fuchsia-300/30 bg-gradient-to-br from-violet-600/40 to-cyan-500/20 text-cyan-200 shadow-inner">
+            {item.category === 'avatar' && item.imagePath
+              ? <img src={item.imagePath} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
+              : <Icon size={27} />}
           </div>
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
