@@ -394,7 +394,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
               </div>
               <div className="min-w-0">
                 <h2 className="font-display font-black text-sm sm:text-base text-white tracking-wide uppercase truncate">
-                  Planeta Terra
+                  Mundo 2 · Planeta Terra
                 </h2>
                 <p className="text-[11px] text-emerald-200/80 truncate mt-0.5">
                   100 missões para explorar a geografia do nosso planeta
