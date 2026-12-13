@@ -74,54 +74,34 @@ export interface AvatarOption {
   name: string;
   description: string;
   emoji: string;
-  imagePath?: string;
+  imagePath: string;
   price: number;
+  rarity: 'Comum' | 'Raro' | 'Épico' | 'Lendário';
+  powerName: string;
+  powerDescription: string;
 }
 
 export const AVATARS: AvatarOption[] = [
-  {
-    id: 'capivara', // mapped to astronaut for compatibility
-    name: 'Astronauta Estelar VIP',
-    description: 'O comandante supremo na exploração do Universo das Palavras',
-    emoji: '👨‍🚀',
-    imagePath: astronautImg,
-    price: 0
-  },
-  {
-    id: 'tucano',
-    name: 'Alienígena Amigável',
-    description: 'Viajante intergaláctico decifrador de idiomas estelares',
-    emoji: '👽',
-    price: 100
-  },
-  {
-    id: 'arara',
-    name: 'Sonda Espacial IA',
-    description: 'Sensores quânticos de altíssima precisão para caça de palavras',
-    emoji: '🤖',
-    price: 150
-  },
-  {
-    id: 'onca',
-    name: 'Cometa Cintilante',
-    description: 'Velocidade da luz através das constelações',
-    emoji: '☄️',
-    price: 250
-  },
-  {
-    id: 'boto',
-    name: 'Telescópio Orbital',
-    description: 'Capaz de enxergar galáxias distantes e palavras ocultas',
-    emoji: '🔭',
-    price: 300
-  },
-  {
-    id: 'preguica',
-    name: 'Gatinho Cósmico',
-    description: 'Flutuando tranquilamente em gravidade zero',
-    emoji: '🐱‍🚀',
-    price: 150
-  }
+  { id: 'capivara', name: 'Astronauta Estelar', description: 'Explorador veterano das regiões desconhecidas do cosmos.', emoji: '🚀', imagePath: '/avatars/capivara.svg', price: 0, rarity: 'Comum', powerName: 'Pulso de Exploração', powerDescription: 'Revela a primeira letra de uma palavra ainda não encontrada.' },
+  { id: 'tucano', name: 'Alienígena Amigável', description: 'Intérprete de sinais e linguagens de mundos distantes.', emoji: '👽', imagePath: '/avatars/tucano.svg', price: 250, rarity: 'Comum', powerName: 'Linguagem Universal', powerDescription: 'Destaca uma palavra pendente na lista para orientar sua busca.' },
+  { id: 'arara', name: 'Sonda Espacial IA', description: 'Unidade autônoma de análise e reconhecimento de padrões.', emoji: '🤖', imagePath: '/avatars/arara.svg', price: 450, rarity: 'Raro', powerName: 'Varredura de Dados', powerDescription: 'Ilumina as letras iniciais das palavras restantes por alguns segundos.' },
+  { id: 'onca', name: 'Cometa Cintilante', description: 'Viajante de alta velocidade que atravessa sistemas estelares.', emoji: '☄️', imagePath: '/avatars/onca.svg', price: 500, rarity: 'Raro', powerName: 'Aceleração Orbital', powerDescription: 'Adiciona 15 segundos ao cronômetro nos modos com tempo.' },
+  { id: 'boto', name: 'Telescópio Orbital', description: 'Observatório móvel capaz de localizar sinais em longas distâncias.', emoji: '🔭', imagePath: '/avatars/boto.svg', price: 550, rarity: 'Raro', powerName: 'Foco de Longo Alcance', powerDescription: 'Marca a primeira letra de uma palavra ainda escondida.' },
+  { id: 'preguica', name: 'Gatinho Cósmico', description: 'Companheiro silencioso que mantém a calma sob pressão.', emoji: '🐈', imagePath: '/avatars/preguica.svg', price: 350, rarity: 'Comum', powerName: 'Instinto de Proteção', powerDescription: 'Ativa um escudo que absorve o próximo erro.' },
+  { id: 'mago_cosmico', name: 'Mago das Galáxias', description: 'Mestre das forças arcanas que atravessam o espaço profundo.', emoji: '🧙', imagePath: '/avatars/mago_cosmico.svg', price: 900, rarity: 'Épico', powerName: 'Feitiço Estelar', powerDescription: 'Revela as iniciais de todas as palavras restantes por alguns segundos.' },
+  { id: 'cavaleira_estelar', name: 'Cavaleira Estelar', description: 'Defensora de antigas rotas e civilizações espaciais.', emoji: '🛡️', imagePath: '/avatars/cavaleira_estelar.svg', price: 1100, rarity: 'Épico', powerName: 'Escudo Guardião', powerDescription: 'Ativa proteção contra um erro e restaura as vidas do modo Sobrevivência.' },
+  { id: 'comandante_estelar', name: 'Comandante das Estrelas', description: 'Líder de expedições nas fronteiras da galáxia.', emoji: '✦', imagePath: '/avatars/comandante_estelar.svg', price: 1200, rarity: 'Épico', powerName: 'Comando Tático', powerDescription: 'Adiciona 15 segundos ao cronômetro nos modos com tempo.' },
+  { id: 'cientista_quantica', name: 'Cientista Quântica', description: 'Especialista em matéria, energia e padrões subatômicos.', emoji: '⌬', imagePath: '/avatars/cientista_quantica.svg', price: 1300, rarity: 'Épico', powerName: 'Análise Quântica', powerDescription: 'Destaca uma palavra pendente para facilitar a identificação.' },
+  { id: 'assassino_vazio', name: 'Assassino do Vazio', description: 'Operador furtivo treinado para agir nas zonas mais hostis.', emoji: '◆', imagePath: '/avatars/assassino_vazio.svg', price: 1000, rarity: 'Épico', powerName: 'Marca das Sombras', powerDescription: 'Realça as letras iniciais das palavras restantes por alguns segundos.' },
+  { id: 'rei_celestial', name: 'Rei Celestial', description: 'Soberano de uma antiga dinastia que domina os mapas estelares.', emoji: '♛', imagePath: '/avatars/rei_celestial.svg', price: 1800, rarity: 'Lendário', powerName: 'Tributo Real', powerDescription: 'Concede 25 moedas ao ativar sua habilidade uma vez na missão.' },
+  { id: 'nomade_estelar', name: 'Nômade Estelar', description: 'Viajante independente que sobrevive nos confins do universo.', emoji: '◇', imagePath: '/avatars/nomade_estelar.svg', price: 800, rarity: 'Raro', powerName: 'Reserva de Sobrevivência', powerDescription: 'Adiciona 20 segundos ao cronômetro nos modos com tempo.' },
+  { id: 'androide_cristal', name: 'Androide de Cristal', description: 'Inteligência sintética com sensores de precisão cristalina.', emoji: '⬡', imagePath: '/avatars/androide_cristal.svg', price: 1400, rarity: 'Épico', powerName: 'Sensor Prismático', powerDescription: 'Marca a primeira letra de uma palavra ainda não encontrada.' },
+  { id: 'guerreiro_fenix', name: 'Guerreiro Fênix', description: 'Combatente lendário que renasce mesmo após grandes derrotas.', emoji: '✹', imagePath: '/avatars/guerreiro_fenix.svg', price: 1900, rarity: 'Lendário', powerName: 'Última Chama', powerDescription: 'Restaura as vidas do modo Sobrevivência e ativa um escudo contra um erro.' },
+  { id: 'tita_runas', name: 'Titã das Runas', description: 'Guardião ancestral protegido por inscrições de energia.', emoji: 'ᚱ', imagePath: '/avatars/tita_runas.svg', price: 2000, rarity: 'Lendário', powerName: 'Força Ancestral', powerDescription: 'Ativa um escudo que absorve o próximo erro.' },
+  { id: 'corsario_galactico', name: 'Corsário Galáctico', description: 'Caçador de relíquias que conhece rotas esquecidas.', emoji: '⚓', imagePath: '/avatars/corsario_galactico.svg', price: 850, rarity: 'Raro', powerName: 'Recompensa do Caçador', powerDescription: 'Concede 15 moedas ao ativar sua habilidade uma vez na missão.' },
+  { id: 'druida_nebular', name: 'Druida Nebular', description: 'Guardião de ecossistemas raros e da energia das nebulosas.', emoji: '❖', imagePath: '/avatars/druida_nebular.svg', price: 1250, rarity: 'Épico', powerName: 'Harmonia Natural', powerDescription: 'Destaca uma palavra pendente na lista para orientar sua busca.' },
+  { id: 'engenheira_orbital', name: 'Engenheira Orbital', description: 'Especialista em sistemas, ferramentas e tecnologia de campo.', emoji: '⌘', imagePath: '/avatars/engenheira_orbital.svg', price: 950, rarity: 'Raro', powerName: 'Recurso Extra', powerDescription: 'Marca a primeira letra de uma palavra ainda escondida.' },
+  { id: 'cavaleiro_vazio', name: 'Cavaleiro do Vazio', description: 'Guerreiro de elite envolto em energia sombria e gravitacional.', emoji: '◈', imagePath: '/avatars/cavaleiro_vazio.svg', price: 2100, rarity: 'Lendário', powerName: 'Domínio das Sombras', powerDescription: 'Realça as letras iniciais das palavras restantes por alguns segundos.' }
 ];
 
 export interface AchievementItem {
