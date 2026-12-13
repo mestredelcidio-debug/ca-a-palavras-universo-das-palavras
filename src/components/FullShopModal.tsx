@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { IN_GAME_POWERUPS } from '../data/inGamePowerups';
 import { GAME_MODES } from '../data/gameModes';
-import { THEMES, AVATARS } from '../data/themes';
+import { THEMES, AVATARS, PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../data/themes';
 import { ShopItemArtwork, SHOP_COSMIC_HERO_IMAGE } from './ShopItemArtwork';
 import { COIN_PACKS } from '../data/coinPacks';
 
@@ -68,11 +68,11 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   }] : []);
   const themes = THEMES.map((item, index) => ({
     id: item.id, name: item.name, description: item.description, cost: item.price,
-    icon: Sparkles, category: 'theme' as const, detail: 'Visual do universo', tag: 'TEMA', imageIndex: index + 15
+    icon: Sparkles, category: 'theme' as const, detail: PREMIUM_THEME_IDS.includes(item.id) ? 'Exclusivo dos pacotes pagos' : 'Visual do universo', tag: PREMIUM_THEME_IDS.includes(item.id) ? 'TEMA PREMIUM' : 'TEMA', premiumOnly: PREMIUM_THEME_IDS.includes(item.id), imageIndex: index + 15
   }));
   const avatars = AVATARS.map(item => ({
     id: item.id, name: item.name, description: item.description, cost: item.price,
-    icon: UserRound, category: 'avatar' as const, detail: `${item.powerName}: ${item.powerDescription}`, tag: `${item.rarity} · AVATAR`, imagePath: item.imagePath, imageIndex: item.imageIndex
+    icon: UserRound, category: 'avatar' as const, detail: PREMIUM_AVATAR_IDS.includes(item.id) ? 'Personagem exclusivo dos pacotes pagos' : `${item.powerName}: ${item.powerDescription}`, tag: PREMIUM_AVATAR_IDS.includes(item.id) ? 'AVATAR PREMIUM' : `${item.rarity} · AVATAR`, premiumOnly: PREMIUM_AVATAR_IDS.includes(item.id), imagePath: item.imagePath, imageIndex: item.imageIndex
   }));
   const allItems = [...powerups, ...modeItems].map((item, imageIndex) => ({ ...item, imageIndex }));
 
@@ -96,6 +96,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
       : item.category === 'avatar'
         ? unlockedAvatars.includes(item.id)
         : (ownedItems[purchaseId] || 0) > 0;
+    const premiumOnly = item.premiumOnly === true;
     const active = (item.category === 'theme' && currentTheme === item.id) ||
       (item.category === 'avatar' && currentAvatar === item.id);
     return (
@@ -123,11 +124,17 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
           </div>
         </div>
         <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-          <span className="flex items-center gap-1.5 text-sm font-black text-amber-300"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-[11px] text-amber-950">¢</span>{money(item.cost)}</span>
+          {premiumOnly ? (
+            <span className="rounded-lg border border-fuchsia-300/30 bg-fuchsia-300/10 px-3 py-2 text-[10px] font-black text-fuchsia-200">PACOTE PAGO</span>
+          ) : (
+            <span className="flex items-center gap-1.5 text-sm font-black text-amber-300"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-[11px] text-amber-950">¢</span>{money(item.cost)}</span>
+          )}
           {active ? (
             <span className="flex items-center gap-1 rounded-lg bg-emerald-400/15 px-3 py-2 text-[10px] font-black text-emerald-300"><Check size={13}/> EQUIPADO</span>
           ) : (item.category === 'theme' || item.category === 'avatar') && alreadyOwned ? (
             <button onClick={() => onEquip(item.category, item.id)} className="rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-2 text-[10px] font-black text-white shadow-lg transition hover:brightness-110 active:scale-95">EQUIPAR</button>
+          ) : premiumOnly ? (
+            <span className="rounded-lg bg-slate-700/70 px-3 py-2 text-[10px] font-bold text-fuchsia-100/80">EXCLUSIVO</span>
           ) : alreadyOwned ? (
             <span className="rounded-lg bg-slate-700/70 px-3 py-2 text-[10px] font-bold text-slate-300">NO INVENTÁRIO: {ownedItems[purchaseId] || 1}</span>
           ) : (
@@ -205,6 +212,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {COIN_PACKS.map((pack) => {
                     const packAvatars = pack.avatarIds.map(id => AVATARS.find(avatar => avatar.id === id)).filter(Boolean);
+                    const packThemes = (pack.themeIds || []).map(id => THEMES.find(theme => theme.id === id)).filter(Boolean);
                     const featuredPack = pack.featured === true;
                     return (
                       <article key={pack.id} className={`relative flex flex-col overflow-hidden rounded-2xl border p-4 shadow-[0_8px_28px_rgba(0,0,0,.3)] ${featuredPack ? 'border-amber-300/60 bg-gradient-to-b from-[#38214f] via-[#171535] to-[#090d20] ring-1 ring-amber-300/20' : 'border-cyan-300/20 bg-gradient-to-b from-indigo-950/90 via-slate-950 to-[#080b20]'}`}>
@@ -240,6 +248,21 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                               ))}
                             </div>
                           </div>
+                          {packThemes.length > 0 && (
+                            <div className="mt-3">
+                              <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-100"><Palette size={13}/> Temas premium incluídos ({packThemes.length})</p>
+                              <div className="flex flex-wrap gap-2">
+                                {packThemes.map(theme => (
+                                  <div key={theme!.id} title={theme!.name} className="flex items-center gap-1.5 rounded-lg border border-amber-300/20 bg-amber-300/[.07] py-1 pl-1 pr-2">
+                                    <div className="h-8 w-8 overflow-hidden rounded-md border border-amber-200/30 bg-slate-950">
+                                      <ShopItemArtwork id={theme!.id} category="theme" name={theme!.name} imageIndex={THEMES.findIndex(entry => entry.id === theme!.id) + 15}/>
+                                    </div>
+                                    <span className="max-w-[100px] text-[9px] font-bold leading-tight text-amber-100/90">{theme!.name}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                         <div className="mt-4 border-t border-white/10 pt-3">
                           <button type="button" disabled className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-700/70 px-4 py-3 text-[10px] font-black tracking-wider text-slate-300 opacity-80"><ShoppingBag size={14}/> PAGAMENTO EM CONFIGURAÇÃO</button>
