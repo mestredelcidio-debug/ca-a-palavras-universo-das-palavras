@@ -13,6 +13,7 @@ interface VictoryModalProps {
   wordsFoundCount: number;
   starsEarned: number;
   coinsEarned: number;
+  isFinalLevel?: boolean;
   language?: SupportedLanguage;
   onNextLevel: () => void;
   onReplay: () => void;
@@ -26,6 +27,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   wordsFoundCount,
   starsEarned,
   coinsEarned,
+  isFinalLevel = false,
   language = 'pt',
   onNextLevel,
   onReplay
@@ -49,6 +51,9 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
         // Ignore confetti errors
       }
 
+      // A última fase encerra a campanha, sem avançar para uma fase inexistente.
+      if (isFinalLevel) return;
+
       // Auto-advance countdown timer
       const interval = setInterval(() => {
         setAutoAdvanceSeconds(prev => {
@@ -67,7 +72,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
         if (timerRef.current) clearInterval(timerRef.current);
       };
     }
-  }, [isOpen, onNextLevel]);
+  }, [isOpen, isFinalLevel, onNextLevel]);
 
   if (!isOpen) return null;
 
@@ -132,6 +137,8 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           </div>
         </div>
 
+        {!isFinalLevel ? (
+        <>
         {/* Automatic Advance Indicator */}
         <div className="w-full mb-4 p-2.5 rounded-2xl bg-emerald-950/60 border border-emerald-500/30 flex flex-col gap-1.5 text-center">
           <div className="flex items-center justify-between text-[11px] text-emerald-200 font-bold px-1">
@@ -158,7 +165,14 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
             <span>PRÓXIMA MISSÃO</span>
             <ArrowRight className="w-4 h-4 stroke-[3]" />
           </button>
+          </>
+        ) : (
+          <div className="w-full mb-3 p-3 rounded-2xl bg-amber-950/50 border border-amber-400/40 text-amber-200 text-sm font-bold">
+            Você concluiu as 256 fases sem repetir palavras! A campanha chegou ao fim.
+          </div>
+        )}
 
+        <div className="flex flex-col gap-2 w-full">
           <button
             onClick={() => {
               if (timerRef.current) clearInterval(timerRef.current);
