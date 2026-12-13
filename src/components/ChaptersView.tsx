@@ -11,11 +11,13 @@ import {
   ChevronDown,
   ChevronUp,
   Globe,
+  Trees,
 } from 'lucide-react';
 import { CoinPill } from './CoinPill';
 import { CHAPTERS, ChapterData } from '../data/chapters';
 import { Mission } from '../data/missions';
 import { PLANETA_TERRA_MISSIONS, PLANETA_TERRA_START_LEVEL } from '../data/planetEarthMissions';
+import { PLANETA_NATUREZA_MISSIONS, PLANETA_NATUREZA_START_LEVEL } from '../data/planetNatureMissions';
 import { PalavrasEspaciaisPanel } from './PalavrasEspaciaisPanel';
 
 interface ChaptersViewProps {
@@ -43,21 +45,23 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
   currentChapter,
   onClaimMission
 }) => {
-  const spaceChapters = CHAPTERS.filter(chapter => chapter.id !== 10);
+  const spaceChapters = CHAPTERS.filter(chapter => chapter.id <= 9);
   const earthCompletedCount = PLANETA_TERRA_MISSIONS.filter(mission => Boolean(completedLevels[mission.level])).length;
+  const natureCompletedCount = PLANETA_NATUREZA_MISSIONS.filter(mission => Boolean(completedLevels[mission.level])).length;
   const defaultSpaceChapter =
     spaceChapters.find(chapter => currentLevel >= chapter.startLevel && currentLevel <= chapter.endLevel) ??
     spaceChapters[spaceChapters.length - 1];
 
   const [isPalavrasOpen, setIsPalavrasOpen] = useState<boolean>(false);
   const [isPlanetaTerraOpen, setIsPlanetaTerraOpen] = useState<boolean>(false);
+  const [isNaturezaOpen, setIsNaturezaOpen] = useState<boolean>(false);
   const [expandedChapterId, setExpandedChapterId] = useState<number | null>(
     () => defaultSpaceChapter?.id ?? 1
   );
   const [showMissionsSection, setShowMissionsSection] = useState<boolean>(false);
 
   const hasMissions = Boolean(
-    currentChapter && currentChapter.id !== 10 && onClaimMission && (chapterMissions.length > 0 || globalMissions.length > 0)
+    currentChapter && currentChapter.id <= 9 && onClaimMission && (chapterMissions.length > 0 || globalMissions.length > 0)
   );
   const hasUnclaimedMissions =
     chapterMissions.some(m => m.currentProgress >= m.targetProgress && !m.isClaimed) ||
@@ -105,7 +109,10 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
           onClick={() => {
             setIsPalavrasOpen(prev => {
               const next = !prev;
-              if (next) setIsPlanetaTerraOpen(false);
+              if (next) {
+                setIsPlanetaTerraOpen(false);
+                setIsNaturezaOpen(false);
+              }
               return next;
             });
           }}
@@ -367,7 +374,10 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
           onClick={() => {
             setIsPlanetaTerraOpen(prev => {
               const next = !prev;
-              if (next) setIsPalavrasOpen(false);
+              if (next) {
+                setIsPalavrasOpen(false);
+                setIsNaturezaOpen(false);
+              }
               return next;
             });
           }}
@@ -469,6 +479,122 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                       {mission.title}
                     </strong>
                     <span className="block mt-1 text-[10px] text-emerald-100/65 leading-snug">
+                      {mission.area}
+                    </span>
+                    <span className="block mt-2 text-[9px] text-white/45">
+                      {mission.words.length} palavras · {isCompleted ? 'Concluída' : isCurrent ? 'Sua missão atual' : isUnlocked ? 'Disponível para jogar' : 'Bloqueada'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 3. Aba / Botão: Mundo 3 — Natureza */}
+        <button
+          type="button"
+          onClick={() => {
+            setIsNaturezaOpen(prev => {
+              const next = !prev;
+              if (next) {
+                setIsPalavrasOpen(false);
+                setIsPlanetaTerraOpen(false);
+              }
+              return next;
+            });
+          }}
+          className={`w-full text-left rounded-2xl p-3.5 border transition-all shadow-xl cursor-pointer relative ${
+            isNaturezaOpen
+              ? 'bg-gradient-to-r from-lime-950/95 via-green-950/95 to-emerald-950/95 border-lime-400/70'
+              : 'bg-slate-900/90 hover:bg-slate-900 border-white/25 hover:border-lime-400/60'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-lime-300 via-green-400 to-emerald-500 text-slate-950 flex items-center justify-center shadow-md shrink-0">
+                <Trees className="w-5 h-5 stroke-[2.4]" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display font-black text-sm sm:text-base text-white tracking-wide uppercase truncate">
+                  Mundo 3 · Natureza
+                </h2>
+                <p className="text-[11px] text-lime-200/80 truncate mt-0.5">
+                  100 missões sobre ecologia, biomas e vida natural
+                </p>
+              </div>
+            </div>
+            <div className="shrink-0 px-3 py-1.5 rounded-xl bg-gradient-to-r from-lime-300 to-green-400 text-slate-950 font-display font-black text-[11px] uppercase tracking-wider flex items-center gap-1 shadow">
+              <span>{isNaturezaOpen ? 'Fechar' : 'Abrir'}</span>
+              {isNaturezaOpen ? <ChevronUp className="w-3.5 h-3.5 stroke-[3]" /> : <ChevronDown className="w-3.5 h-3.5 stroke-[3]" />}
+            </div>
+          </div>
+        </button>
+
+        {/* Conteúdo expandido: 100 missões jogáveis do Mundo 3 — Natureza */}
+        {isNaturezaOpen && (
+          <section className="w-full rounded-2xl bg-slate-950/80 backdrop-blur-md border border-lime-400/30 p-3.5 space-y-3 shadow-2xl animate-fadeIn">
+            <header className="rounded-xl bg-gradient-to-br from-lime-950 via-green-950 to-slate-950 border border-lime-300/25 p-3">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-xl bg-lime-400/15 border border-lime-300/35 flex items-center justify-center text-lime-300">
+                  <Trees className="w-5 h-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-display font-black text-sm text-white">Mundo 3 · Natureza</h3>
+                  <p className="text-[10px] text-lime-100/75">100 missões · 600 palavras</p>
+                </div>
+                <strong className="text-xs font-mono text-lime-300">{natureCompletedCount}/100</strong>
+              </div>
+              <div className="mt-3 h-2 rounded-full bg-black/40 overflow-hidden border border-white/10">
+                <div className="h-full rounded-full bg-gradient-to-r from-lime-400 via-green-300 to-emerald-300 transition-all duration-500" style={{ width: `${natureCompletedCount}%` }} />
+              </div>
+              {currentLevel < PLANETA_NATUREZA_START_LEVEL && (
+                <p className="mt-2 text-[10px] leading-relaxed text-lime-100/70">
+                  Conclua as 100 missões do Planeta Terra (fases 257–356) para liberar a primeira missão da Natureza.
+                </p>
+              )}
+            </header>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[620px] overflow-y-auto pr-1">
+              {PLANETA_NATUREZA_MISSIONS.map(mission => {
+                const lvl = mission.level;
+                const isCompleted = Boolean(completedLevels[lvl]);
+                const isCurrent = lvl === currentLevel;
+                const isUnlocked = isCompleted || lvl <= currentLevel;
+
+                return (
+                  <button
+                    key={mission.id}
+                    type="button"
+                    onClick={() => isUnlocked && onSelectLevel(lvl)}
+                    disabled={!isUnlocked}
+                    aria-label={`Missão ${mission.id}: ${mission.title} — ${isCompleted ? 'concluída' : isCurrent ? 'atual' : isUnlocked ? 'disponível' : 'bloqueada'}`}
+                    className={`w-full min-w-0 rounded-xl border p-3 text-left transition-all ${
+                      isCurrent
+                        ? 'bg-lime-900/70 border-amber-300/80 ring-2 ring-amber-400/30 shadow-lg shadow-green-950/50'
+                        : isCompleted
+                        ? 'bg-green-950/65 border-lime-400/45'
+                        : isUnlocked
+                        ? 'bg-slate-900/90 border-green-400/35 hover:border-lime-300/70'
+                        : 'bg-slate-950/70 border-white/10 opacity-65 cursor-not-allowed'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[9px] font-black tracking-[0.14em] uppercase text-lime-300">
+                        Missão {String(mission.id).padStart(2, '0')} · Fase {lvl}
+                      </span>
+                      {isCompleted ? (
+                        <Check className="w-4 h-4 text-lime-300 shrink-0" />
+                      ) : isUnlocked ? (
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${isCurrent ? 'bg-amber-300 animate-pulse' : 'bg-lime-300'}`} />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      )}
+                    </div>
+                    <strong className="block mt-1 text-xs font-display font-black text-white leading-snug">
+                      {mission.title}
+                    </strong>
+                    <span className="block mt-1 text-[10px] text-lime-100/65 leading-snug">
                       {mission.area}
                     </span>
                     <span className="block mt-2 text-[9px] text-white/45">
