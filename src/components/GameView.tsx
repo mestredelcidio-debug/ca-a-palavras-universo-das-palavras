@@ -72,12 +72,21 @@ export const GameView: React.FC<GameViewProps> = ({
   currentAvatar,
   onAvatarReward
 }) => {
+  useEffect(() => {
+    const halfwayPoint = Math.max(1, Math.ceil(puzzle.words.length / 2));
+    if (!avatarPromptShown && !avatarAbilityUsed && foundWords.size >= halfwayPoint) {
+      setAvatarPromptShown(true);
+      setAvatarPromptOpen(true);
+    }
+  }, [foundWords.size, puzzle.words.length, avatarPromptShown, avatarAbilityUsed]);
+
   const gridSize = puzzle.grid.length;
   const gridData = puzzle.grid;
 
   const [foundWords, setFoundWords] = useState<Set<string>>(new Set());
   const [avatarPromptOpen, setAvatarPromptOpen] = useState(false);
   const [avatarAbilityUsed, setAvatarAbilityUsed] = useState(false);
+  const [avatarPromptShown, setAvatarPromptShown] = useState(false);
   const equippedAvatar = AVATARS.find(avatar => avatar.id === currentAvatar) || AVATARS[0];
   const [foundPaths, setFoundPaths] = useState<{ word: string; path: CellPos[]; color: string }[]>([]);
 
