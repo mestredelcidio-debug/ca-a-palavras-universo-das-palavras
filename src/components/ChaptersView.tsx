@@ -46,7 +46,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
         </div>
 
         <h1 className="font-display font-black text-sm text-white uppercase tracking-wider">
-          Mundos do Universo (30)
+          Mundos do Universo ({CHAPTERS.length})
         </h1>
 
         <CoinPill coins={coins} onOpenRewardBoxes={() => {}} />
@@ -99,7 +99,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                 <div className="flex items-center justify-center gap-2 text-[10px] text-white/95 font-semibold mt-0.5">
                   <span>{chapter.biome}</span>
                   <span>·</span>
-                  <span>30 Fases ({chapter.startLevel} a {chapter.endLevel})</span>
+                  <span>{chapter.endLevel - chapter.startLevel + 1} Fases ({chapter.startLevel} a {chapter.endLevel})</span>
                   {starsCount > 0 && (
                     <>
                       <span>·</span>
@@ -153,7 +153,7 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
                 {/* Sub-Banner: 30 Fases e Missões */}
                 <div className="w-full py-1.5 bg-[#f5ebd7] text-center border-y border-[#e2d5bd] flex items-center justify-center gap-2">
                   <span className="font-display font-black text-xs text-[#1e58b8] tracking-widest uppercase">
-                    30 FASES & 30 MISSÕES
+                    {chapter.endLevel - chapter.startLevel + 1} FASES & MISSÕES
                   </span>
                 </div>
 
