@@ -24,15 +24,18 @@ export class AdManager {
     return AdManager.instance;
   }
 
+  public isRewardedAvailable(): boolean {
+    return this.isNative;
+  }
+
   public async showRewarded(placement: 'rewarded_coins' | 'rewarded_powerup' | 'rewarded_revive' = 'rewarded_coins'): Promise<{ rewarded: boolean }> {
     try {
       if (this.isNative) {
         const result = await StartIoAds.showRewarded();
         return { rewarded: !!(result && result.rewarded) };
       } else {
-        console.log(`[Start.io Web Preview] Simulação de vídeo recompensado (${placement}) - App ID: 209408840`);
-        const confirmed = window.confirm('[Start.io Web Simulation] Assistir ao vídeo recompensado para resgatar sua recompensa?');
-        return { rewarded: confirmed };
+        console.info(`Anúncio recompensado indisponível na versão web (${placement}).`);
+        return { rewarded: false };
       }
     } catch (err) {
       console.error('Erro ao exibir anúncio recompensado Start.io:', err);
