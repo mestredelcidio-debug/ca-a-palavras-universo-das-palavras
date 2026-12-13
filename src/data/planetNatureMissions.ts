@@ -32,7 +32,7 @@ export const PLANETA_NATUREZA_MISSIONS: PlanetNatureMission[] = [
   { id: 20, level: 376, title: "Mata Atlântica e suas formações", area: "Vegetação brasileira", words: ["ARAUCÁRIA","MATA DE ENCOSTA","MATA DE ALTITUDE","RESTINGA ARBÓREA","MATA DE BREJO","CAPOEIRA"] },
   { id: 21, level: 377, title: "Plantas e suas partes", area: "Botânica", words: ["RADICELA","CAULE","FOLHA","FLOR","FRUTO","SEMENTE"] },
   { id: 22, level: 378, title: "Estruturas da folha", area: "Morfologia vegetal", words: ["LIMBO","PECÍOLO","BAINHA","ESTÍPULA","NERVURA","ESTÔMATO"] },
-  { id: 23, level: 379, title: "Estruturas do caule", area: "Morfologia vegetal", words: ["GEMA","NÓ","ENTRENÓ","RIZOMA","ESTOLHO","TUBÉRCULO"] },
+  { id: 23, level: 379, title: "Estruturas do caule", area: "Morfologia vegetal", words: ["GEMA","NÓ CAULINAR","ENTRENÓ","RIZOMA","ESTOLHO","TUBÉRCULO"] },
   { id: 24, level: 380, title: "Tipos de raízes", area: "Morfologia vegetal", words: ["PIVOTANTE","FASCICULADA","ADVENTÍCIA","AÉREA","TUBEROSA","ESCORA"] },
   { id: 25, level: 381, title: "Partes da flor", area: "Morfologia floral", words: ["SÉPALA","PÉTALA","ESTAME","ANTERA","FILETE","PISTILO"] },
   { id: 26, level: 382, title: "Estruturas reprodutivas", area: "Botânica", words: ["ESTIGMA","ESTILETE","OVÁRIO","ÓVULO","POLÍNIO","RECEPTÁCULO"] },
