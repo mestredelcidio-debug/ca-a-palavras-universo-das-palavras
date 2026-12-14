@@ -13,6 +13,7 @@ export interface CoinPack {
   coins: number;
   bonusItems: CoinPackBonusItem[];
   avatarIds: string[];
+  themeIds?: string[];
   ribbon?: string;
   featured?: boolean;
 }
@@ -75,7 +76,8 @@ export const COIN_PACKS: CoinPack[] = [
       { itemId: 'escudo_vidas_extras', quantity: 3, label: 'Vidas Extras + Escudo' },
       { itemId: 'estabilizador_grid', quantity: 3, label: 'Estabilizador de Grid' }
     ],
-    avatarIds: ['mago_cosmico', 'cavaleira_estelar']
+    avatarIds: ['mago_cosmico', 'cavaleira_estelar'],
+    themeIds: ['buraco-negro']
   },
   {
     id: 'coins_lendario',
@@ -90,7 +92,8 @@ export const COIN_PACKS: CoinPack[] = [
       { itemId: 'bonus_chefao_30s', quantity: 3, label: 'Bônus de 30s contra o Chefão' },
       { itemId: 'dicionario_rapido', quantity: 3, label: 'Dicionário Rápido' }
     ],
-    avatarIds: ['comandante_estelar', 'cientista_quantica']
+    avatarIds: ['comandante_estelar', 'cientista_quantica'],
+    themeIds: ['cristal-prisma']
   },
   {
     id: 'coins_grande',
@@ -106,6 +109,7 @@ export const COIN_PACKS: CoinPack[] = [
       { itemId: 'bonus_chefao_30s', quantity: 5, label: 'Bônus de 30s contra o Chefão' }
     ],
     avatarIds: ['assassino_vazio', 'nomade_estelar', 'corsario_galactico'],
+    themeIds: ['lua-sangue'],
     ribbon: 'GRANDE PACOTE',
     featured: true
   },
@@ -123,6 +127,7 @@ export const COIN_PACKS: CoinPack[] = [
       { itemId: 'bonus_chefao_30s', quantity: 8, label: 'Bônus de 30s contra o Chefão' }
     ],
     avatarIds: ['androide_cristal', 'druida_nebular', 'engenheira_orbital'],
+    themeIds: ['jardim-alienigena'],
     ribbon: 'SUPER PACOTE',
     featured: true
   },
@@ -141,6 +146,7 @@ export const COIN_PACKS: CoinPack[] = [
       { itemId: 'estabilizador_grid', quantity: 10, label: 'Estabilizador de Grid' }
     ],
     avatarIds: ['rei_celestial', 'guerreiro_fenix', 'tita_runas', 'cavaleiro_vazio'],
+    themeIds: ['cidade-futurista'],
     ribbon: 'MEGA PACOTE',
     featured: true
   }
