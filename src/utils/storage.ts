@@ -25,6 +25,8 @@ export const DEFAULT_PROFILE: UserProfile = {
   currentLetterStyle: 'rounded',
   unlockedAvatars: ['capivara'],
   currentAvatar: 'capivara',
+  playerName: 'Explorador',
+  profilePhotoMode: 'avatar',
   achievements: {},
   stats: {
     puzzlesSolved: 0,
@@ -39,7 +41,7 @@ export const DEFAULT_PROFILE: UserProfile = {
 export const DEFAULT_SETTINGS: GameSettings = {
   language: 'pt',
   soundEnabled: true,
-  musicEnabled: true,
+  musicEnabled: false,
   sfxVolume: 0.6,
   hapticEnabled: true,
   fontSize: 'normal',
@@ -57,6 +59,8 @@ function normalizeStoredProfile(parsed: Partial<UserProfile>): UserProfile {
     chapterBackgrounds: parsed.chapterBackgrounds || {},
     bgMode: parsed.bgMode || 'nature',
     activeNatureBg: parsed.activeNatureBg || 'floresta',
+    playerName: parsed.playerName?.trim() || 'Explorador',
+    profilePhotoMode: parsed.profilePhotoMode === 'custom' && parsed.customProfilePhoto ? 'custom' : 'avatar',
     stats: { ...DEFAULT_PROFILE.stats, ...(parsed.stats || {}) }
   };
 }
@@ -113,7 +117,7 @@ export function loadGameSettings(): GameSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
     if (raw) {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), musicEnabled: false };
     }
   } catch (err) {
     console.error('Error loading game settings:', err);

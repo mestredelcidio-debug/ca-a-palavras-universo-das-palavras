@@ -40,6 +40,7 @@ import { Difficulty } from '../types/game';
 import { ChapterData } from '../data/chapters';
 import { Mission } from '../data/missions';
 import { GAME_MODES, GameModeDefinition } from '../data/gameModes';
+import { AVATARS } from '../data/themes';
 
 interface HomeViewProps {
   currentLevel: number;
@@ -56,7 +57,11 @@ interface HomeViewProps {
   onSelectMode?: (mode: GameModeDefinition) => void;
   onOpenModesModal?: () => void;
   onSelectLevelNode: (level: number) => void;
-  onOpenSettings: () => void;
+  onOpenProfile: () => void;
+  playerName?: string;
+  currentAvatar?: string;
+  customProfilePhoto?: string;
+  profilePhotoMode?: 'avatar' | 'custom';
   onOpenChapters: () => void;
   onOpenDaily: () => void;
   onOpenMissions: () => void;
@@ -82,7 +87,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSelectMode,
   onOpenModesModal,
   onSelectLevelNode,
-  onOpenSettings,
+  onOpenProfile,
+  playerName = 'Explorador',
+  currentAvatar = 'capivara',
+  customProfilePhoto,
+  profilePhotoMode = 'avatar',
   onOpenChapters,
   onOpenDaily,
   onOpenMissions,
@@ -135,13 +144,43 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* 1. TOP HEADER */}
       <header className="w-full max-w-md mx-auto flex items-center justify-between px-4 pt-3 z-30 shrink-0">
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={onOpenSettings}
-            className="w-11 h-11 rounded-full bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white flex items-center justify-center shadow-lg border-2 border-white/70 active:scale-90 transition-all cursor-pointer relative"
-            title="Configurações (Som, Música, Idiomas)"
-          >
-            <Settings className="w-5 h-5 stroke-[2.4]" />
-          </button>
+          {(() => {
+            const activeAvatar = AVATARS.find(a => a.id === currentAvatar) || AVATARS[0];
+            const showCustom = profilePhotoMode === 'custom' && Boolean(customProfilePhoto);
+            return (
+              <button
+                onClick={onOpenProfile}
+                className="relative h-11 w-11 rounded-full border-2 border-cyan-300/90 bg-slate-900 shadow-lg active:scale-90 transition-all cursor-pointer"
+                title={`Perfil de ${playerName}`}
+                aria-label="Abrir perfil do jogador"
+              >
+                <div className="h-full w-full overflow-hidden rounded-full">
+                  {showCustom && customProfilePhoto ? (
+                    <img
+                      src={customProfilePhoto}
+                      alt={playerName}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div
+                      role="img"
+                      aria-label={activeAvatar.name}
+                      className="h-full w-full bg-no-repeat"
+                      style={{
+                        backgroundImage: `url(${activeAvatar.imagePath})`,
+                        backgroundSize: '500% 400%',
+                        backgroundPosition: `${(activeAvatar.imageIndex % 5) * 25}% ${Math.floor(activeAvatar.imageIndex / 5) * (100 / 3)}%`,
+                      }}
+                    />
+                  )}
+                </div>
+                <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-slate-950 bg-blue-500 text-white shadow">
+                  <User className="h-2.5 w-2.5 stroke-[2.8]" />
+                </span>
+              </button>
+            );
+          })()}
 
           <button
             onClick={onOpenChapters}

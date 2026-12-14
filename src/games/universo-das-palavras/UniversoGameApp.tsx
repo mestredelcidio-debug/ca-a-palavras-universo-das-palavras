@@ -3,6 +3,7 @@ import { HomeView } from '../../components/HomeView';
 import { GameView } from '../../components/GameView';
 import { ChaptersView } from '../../components/ChaptersView';
 import { SettingsModal } from '../../components/SettingsModal';
+import { ProfileModal } from '../../components/ProfileModal';
 import { DailyHubModal } from '../../components/DailyHubModal';
 import { MissionsModal } from '../../components/MissionsModal';
 import { ChapterRewardModal } from '../../components/ChapterRewardModal';
@@ -14,7 +15,7 @@ import { CHAPTERS, ChapterData, getChapterForLevel, getChapterById } from '../..
 import { Difficulty, GameSettings, PuzzleData, UserProfile } from '../../types/game';
 import { loadUserProfile, saveUserProfile, loadGameSettings, saveGameSettings } from '../../utils/storage';
 import { generatePuzzle } from '../../utils/puzzleGenerator';
-import { playVictoryFanfare, playWordFoundChime, playHintSparkle, toggleAmbientMusic } from '../../utils/audio';
+import { playVictoryFanfare, playWordFoundChime, playHintSparkle } from '../../utils/audio';
 import { GLOBAL_MISSIONS, Mission, advanceMissionTier, generateChapterMissions } from '../../data/missions';
 import { isGiftAvailableToday } from '../../data/dailyGifts';
 import { GAME_MODES, GameModeDefinition, ConsumableItem } from '../../data/gameModes';
@@ -102,6 +103,7 @@ export const UniversoGameApp: React.FC = () => {
   const [currentLevelHintsUsed, setCurrentLevelHintsUsed] = useState<number>(0);
 
   // Modals state
+  const [showProfile, setShowProfile] = useState<boolean>(false);
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const [showDaily, setShowDaily] = useState<boolean>(false);
   const [showMissions, setShowMissions] = useState<boolean>(false);
@@ -112,14 +114,15 @@ export const UniversoGameApp: React.FC = () => {
   const [showBackgroundSelector, setShowBackgroundSelector] = useState<boolean>(false);
   const [newChapterRewardModal, setNewChapterRewardModal] = useState<ChapterData | null>(null);
 
-  // Save profile and manage ambient music
+  // Save profile
   useEffect(() => {
     saveUserProfile(profile);
   }, [profile]);
 
+  // Save settings
   useEffect(() => {
-    toggleAmbientMusic(settings.musicEnabled, settings.sfxVolume);
-  }, [settings.musicEnabled, settings.sfxVolume]);
+    saveGameSettings(settings);
+  }, [settings]);
 
   const handleClaimRewardCoins = (amountOrItem: number | string) => {
     const addCoins = typeof amountOrItem === 'number' ? amountOrItem : 100;
@@ -483,7 +486,11 @@ export const UniversoGameApp: React.FC = () => {
             onSelectMode={setSelectedGameMode}
             onOpenModesModal={() => setShowGameModesModal(true)}
             onSelectLevelNode={(lvl) => handlePlayLevel(lvl)}
-            onOpenSettings={() => setShowSettings(true)}
+            onOpenProfile={() => setShowProfile(true)}
+            playerName={profile.playerName || 'Explorador'}
+            currentAvatar={profile.currentAvatar}
+            customProfilePhoto={profile.customProfilePhoto}
+            profilePhotoMode={profile.profilePhotoMode}
             onOpenChapters={() => setCurrentTab('chapters')}
             onOpenDaily={() => setShowDaily(true)}
             onOpenMissions={() => setShowMissions(true)}
@@ -504,11 +511,13 @@ export const UniversoGameApp: React.FC = () => {
             puzzle={puzzle}
             coins={profile.coins}
             currentAvatar={profile.currentAvatar}
+            customProfilePhoto={profile.customProfilePhoto}
+            profilePhotoMode={profile.profilePhotoMode}
             onAvatarReward={(amount) => setProfile(prev => ({ ...prev, coins: prev.coins + amount }))}
             soundEnabled={settings.soundEnabled}
             activeMode={activeGameMode}
             onGoHome={() => setCurrentTab('home')}
-            onOpenSettings={() => setShowSettings(true)}
+            onOpenProfile={() => setShowProfile(true)}
             onLevelComplete={handleLevelComplete}
             onUseHint={handleUseHint}
             onUseConsumable={handleUseConsumable}
@@ -536,6 +545,41 @@ export const UniversoGameApp: React.FC = () => {
           />
         )}
       </div>
+
+      {/* MODAL 0: PLAYER PROFILE */}
+      <ProfileModal
+        isOpen={showProfile}
+        onClose={() => setShowProfile(false)}
+        onOpenSettings={() => setShowSettings(true)}
+        onOpenShop={() => setShowFullShop(true)}
+        playerName={profile.playerName || 'Explorador'}
+        currentAvatar={profile.currentAvatar}
+        unlockedAvatars={profile.unlockedAvatars || ['capivara']}
+        customProfilePhoto={profile.customProfilePhoto}
+        profilePhotoMode={profile.profilePhotoMode}
+        currentLevel={profile.currentLevel || 1}
+        totalStars={totalStars}
+        wordsFound={profile.stats?.wordsFound || 0}
+        coins={profile.coins}
+        onUpdateName={(name) => setProfile(prev => ({ ...prev, playerName: name }))}
+        onSelectAvatarPhoto={(avatarId) =>
+          setProfile(prev => ({ ...prev, currentAvatar: avatarId, profilePhotoMode: 'avatar' }))
+        }
+        onUploadCustomPhoto={(photoDataUrl) =>
+          setProfile(prev => ({
+            ...prev,
+            customProfilePhoto: photoDataUrl,
+            profilePhotoMode: 'custom'
+          }))
+        }
+        onRemoveCustomPhoto={() =>
+          setProfile(prev => ({
+            ...prev,
+            customProfilePhoto: undefined,
+            profilePhotoMode: 'avatar'
+          }))
+        }
+      />
 
       {/* MODAL 1: SETTINGS */}
       <SettingsModal
@@ -675,7 +719,7 @@ export const UniversoGameApp: React.FC = () => {
         }}
         onEquip={(category, id) => setProfile(prev => category === 'theme'
           ? { ...prev, currentTheme: id }
-          : { ...prev, currentAvatar: id }
+          : { ...prev, currentAvatar: id, profilePhotoMode: 'avatar' }
         )}
       />
 

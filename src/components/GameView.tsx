@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import {
   ArrowLeft,
-  Settings,
+  User,
   Search,
   Star,
   Play,
@@ -50,13 +50,15 @@ interface GameViewProps {
   soundEnabled: boolean;
   activeMode?: GameModeDefinition | null;
   onGoHome: () => void;
-  onOpenSettings: () => void;
+  onOpenProfile: () => void;
   onLevelComplete: (level: number, time: number) => void;
   onUseHint: () => void;
   onUseConsumable?: (item: ConsumableItem) => boolean;
   onUsePowerup?: (item: InGamePowerup) => boolean;
   ownedItems: Record<string, number>;
   currentAvatar: string;
+  customProfilePhoto?: string;
+  profilePhotoMode?: 'avatar' | 'custom';
   onAvatarReward: (coins: number) => void;
 }
 
@@ -68,13 +70,15 @@ export const GameView: React.FC<GameViewProps> = ({
   soundEnabled,
   activeMode = null,
   onGoHome,
-  onOpenSettings,
+  onOpenProfile,
   onLevelComplete,
   onUseHint,
   onUseConsumable,
   onUsePowerup,
   ownedItems,
   currentAvatar,
+  customProfilePhoto,
+  profilePhotoMode = 'avatar',
   onAvatarReward
 }) => {
   const gridSize = puzzle.grid.length;
@@ -821,11 +825,35 @@ export const GameView: React.FC<GameViewProps> = ({
           </button>
 
           <button
-            onClick={onOpenSettings}
-            className="w-10 h-10 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-lg border border-white/40 active:scale-95 transition-transform cursor-pointer"
-            title="Configurações"
+            onClick={onOpenProfile}
+            className="relative h-10 w-10 rounded-full border-2 border-cyan-300/80 bg-slate-900 shadow-lg active:scale-95 transition-transform cursor-pointer"
+            title="Meu Perfil & Configurações"
+            aria-label="Abrir perfil"
           >
-            <Settings className="w-5 h-5 stroke-[2.2]" />
+            <div className="h-full w-full overflow-hidden rounded-full">
+              {profilePhotoMode === 'custom' && customProfilePhoto ? (
+                <img
+                  src={customProfilePhoto}
+                  alt="Foto de perfil"
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div
+                  role="img"
+                  aria-label={equippedAvatar.name}
+                  className="h-full w-full bg-no-repeat"
+                  style={{
+                    backgroundImage: `url(${equippedAvatar.imagePath})`,
+                    backgroundSize: '500% 400%',
+                    backgroundPosition: `${(equippedAvatar.imageIndex % 5) * 25}% ${Math.floor(equippedAvatar.imageIndex / 5) * (100 / 3)}%`,
+                  }}
+                />
+              )}
+            </div>
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-slate-950 bg-blue-500 text-white shadow">
+              <User className="h-2.5 w-2.5 stroke-[2.8]" />
+            </span>
           </button>
         </div>
 

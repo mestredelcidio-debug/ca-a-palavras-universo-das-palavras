@@ -67,6 +67,9 @@ export interface UserProfile {
   currentLetterStyle: string;
   unlockedAvatars: string[];
   currentAvatar: string;
+  playerName?: string;
+  customProfilePhoto?: string;
+  profilePhotoMode?: 'avatar' | 'custom';
   achievements: Record<string, boolean>;
   ownedShopItems?: Record<string, number>;
   stats: UserStats;
