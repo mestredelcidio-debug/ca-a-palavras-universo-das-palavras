@@ -47,6 +47,9 @@ export interface UserStats {
 }
 
 export interface UserProfile {
+  uid?: string | null;
+  email?: string | null;
+  authProvider?: string;
   coins: number;
   stars: number;
   currentLevel: number;
@@ -69,10 +72,13 @@ export interface UserProfile {
   currentAvatar: string;
   playerName?: string;
   customProfilePhoto?: string;
+  photoUrl?: string;
   profilePhotoMode?: 'avatar' | 'custom';
   achievements: Record<string, boolean>;
   ownedShopItems?: Record<string, number>;
   stats: UserStats;
+  clientUpdatedAt?: string;
+  lastSyncedAt?: string;
 }
 
 export interface DailyGiftReward {

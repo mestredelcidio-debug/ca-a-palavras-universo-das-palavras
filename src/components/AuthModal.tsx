@@ -1,176 +1,142 @@
-import React, { useState } from 'react';
-import { X, Mail, Lock, User, LogIn, UserPlus, Sparkles, ShieldCheck, Globe } from 'lucide-react';
-import { 
-  auth, 
-  db, 
-  googleProvider, 
-  handleFirestoreError, 
-  OperationType 
-} from '../lib/firebase';
-import { 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  signInWithPopup, 
-  updateProfile 
-} from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { UserProfile } from '../types/game';
+import React, { useEffect, useState } from 'react';
+import {
+  X,
+  Mail,
+  Lock,
+  User as UserIcon,
+  LogIn,
+  UserPlus,
+  Sparkles,
+  ShieldCheck,
+  KeyRound,
+  ArrowLeft,
+  Link2,
+  CheckCircle2,
+  AlertTriangle,
+} from 'lucide-react';
+import type { AuthCredential, User } from 'firebase/auth';
+import {
+  AuthActionError,
+  loginWithEmail,
+  loginWithGoogle,
+  mapAuthErrorMessage,
+  registerWithEmail,
+  requestPasswordReset,
+} from '../services/authService';
+
+type AuthMode = 'login' | 'register' | 'reset';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onLoginSuccess: (profile: UserProfile, username: string, email: string) => void;
+  defaultMode?: AuthMode;
+  initialPlayerName?: string;
+  hasGuestProgress?: boolean;
+  onAuthenticated: (user: User) => Promise<void> | void;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSuccess }) => {
-  const [isRegister, setIsRegister] = useState(false);
-  const [username, setUsername] = useState('');
+export const AuthModal: React.FC<AuthModalProps> = ({
+  isOpen,
+  onClose,
+  defaultMode = 'login',
+  initialPlayerName = '',
+  hasGuestProgress = false,
+  onAuthenticated,
+}) => {
+  const [mode, setMode] = useState<AuthMode>(defaultMode);
+  const [playerName, setPlayerName] = useState(initialPlayerName);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
+  const [infoMessage, setInfoMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Holds a pending credential when two auth methods collide on the same e-mail.
+  const [pendingLinkEmail, setPendingLinkEmail] = useState('');
+  const [pendingCredential, setPendingCredential] = useState<AuthCredential | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setMode(defaultMode);
+    setPlayerName(initialPlayerName && initialPlayerName !== 'Explorador' ? initialPlayerName : '');
+    setError('');
+    setInfoMessage('');
+    setPassword('');
+    setConfirmPassword('');
+    setPendingCredential(null);
+    setPendingLinkEmail('');
+  }, [isOpen, defaultMode, initialPlayerName]);
+
   if (!isOpen) return null;
+
+  const handleSuccess = async (user: User) => {
+    await onAuthenticated(user);
+    onClose();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setInfoMessage('');
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setError('Informe seu endereço de e-mail.');
+      return;
+    }
+
+    if (mode === 'reset') {
+      setLoading(true);
+      try {
+        await requestPasswordReset(trimmedEmail);
+        setInfoMessage(
+          'Enviamos um link de recuperação para o seu e-mail. Verifique também a caixa de spam.'
+        );
+      } catch (err) {
+        setError(mapAuthErrorMessage(err).message);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (mode === 'register') {
+      if (!playerName.trim()) {
+        setError('Informe seu nome de explorador.');
+        return;
+      }
+      if (password.length < 6) {
+        setError('A senha deve ter pelo menos 6 caracteres.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setError('As senhas digitadas não coincidem.');
+        return;
+      }
+    }
+
     setLoading(true);
-
     try {
-      if (isRegister) {
-        if (!username.trim()) {
-          setError('Por favor, informe seu nome de usuário.');
-          setLoading(false);
-          return;
-        }
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-
-        await updateProfile(user, { displayName: username });
-
-        // Create initial user profile in Firestore
-        const path = `users/${user.uid}`;
-        const initialProfile: UserProfile & { uid: string; username: string; email: string; updatedAt: string } = {
-          uid: user.uid,
-          username,
-          email: user.email || email,
-          coins: 200,
-          stars: 0,
-          currentLevel: 1,
-          completedLevels: {},
-          chapterBackgrounds: {},
-          bgMode: 'nature',
-          activeNatureBg: 'floresta',
-          lastDailyDate: '',
-          dailyStreak: 0,
-          completedDailyDates: [],
-          lastClaimedGiftDate: '',
-          giftStreakDay: 1,
-          unlockedThemes: ['classic'],
-          currentTheme: 'classic',
-          unlockedHighlighters: ['amber'],
-          currentHighlighter: 'amber',
-          unlockedLetterStyles: ['standard'],
-          currentLetterStyle: 'standard',
-          unlockedAvatars: ['default'],
-          currentAvatar: 'default',
-          achievements: {},
-          stats: {
-            puzzlesSolved: 0,
-            wordsFound: 0,
-            hintsUsed: 0,
-            bestStreak: 0,
-            currentStreak: 0,
-            timePlayedSeconds: 0
-          },
-          updatedAt: new Date().toISOString()
-        };
-
-        try {
-          await setDoc(doc(db, 'users', user.uid), initialProfile);
-        } catch (err) {
-          handleFirestoreError(err, OperationType.CREATE, path);
-        }
-
-        onLoginSuccess(initialProfile, username, user.email || email);
-        onClose();
+      if (mode === 'register') {
+        const user = await registerWithEmail(playerName, trimmedEmail, password);
+        await handleSuccess(user);
       } else {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
-
-        const path = `users/${user.uid}`;
-        let userProfile: UserProfile | null = null;
-        let fetchedUsername = user.displayName || username || 'Jogador';
-        let fetchedEmail = user.email || email;
-
-        try {
-          const docSnap = await getDoc(doc(db, 'users', user.uid));
-          if (docSnap.exists()) {
-            const data = docSnap.data() as any;
-            userProfile = data as UserProfile;
-            if (data.username) fetchedUsername = data.username;
-          }
-        } catch (err) {
-          handleFirestoreError(err, OperationType.GET, path);
-        }
-
-        if (!userProfile) {
-          // If profile document doesn't exist yet, create default
-          userProfile = {
-            coins: 200,
-            stars: 0,
-            currentLevel: 1,
-            completedLevels: {},
-            chapterBackgrounds: {},
-            bgMode: 'nature',
-            activeNatureBg: 'floresta',
-            lastDailyDate: '',
-            dailyStreak: 0,
-            completedDailyDates: [],
-            lastClaimedGiftDate: '',
-            giftStreakDay: 1,
-            unlockedThemes: ['classic'],
-            currentTheme: 'classic',
-            unlockedHighlighters: ['amber'],
-            currentHighlighter: 'amber',
-            unlockedLetterStyles: ['standard'],
-            currentLetterStyle: 'standard',
-            unlockedAvatars: ['default'],
-            currentAvatar: 'default',
-            achievements: {},
-            stats: {
-              puzzlesSolved: 0,
-              wordsFound: 0,
-              hintsUsed: 0,
-              bestStreak: 0,
-              currentStreak: 0,
-              timePlayedSeconds: 0
-            }
-          };
-          await setDoc(doc(db, 'users', user.uid), {
-            uid: user.uid,
-            username: fetchedUsername,
-            email: fetchedEmail,
-            ...userProfile,
-            updatedAt: new Date().toISOString()
-          });
-        }
-
-        onLoginSuccess(userProfile, fetchedUsername, fetchedEmail);
-        onClose();
+        const user = await loginWithEmail(trimmedEmail, password, pendingCredential);
+        setPendingCredential(null);
+        setPendingLinkEmail('');
+        await handleSuccess(user);
       }
-    } catch (err: any) {
-      console.error('Auth error:', err);
-      let msg = err.message || 'Ocorreu um erro na autenticação.';
-      if (msg.includes('invalid-credential') || msg.includes('user-not-found') || msg.includes('wrong-password')) {
-        msg = 'Email ou senha incorretos.';
-      } else if (msg.includes('email-already-in-use')) {
-        msg = 'Este email já está cadastrado.';
-      } else if (msg.includes('weak-password')) {
-        msg = 'A senha deve ter pelo menos 6 caracteres.';
+    } catch (err) {
+      const mapped = mapAuthErrorMessage(err);
+      if (mode === 'register' && mapped.code === 'auth/email-already-in-use') {
+        setMode('login');
+        setInfoMessage(
+          'Este e-mail já está cadastrado. Entre com sua senha ou use o Google para acessar sua conta.'
+        );
+      } else {
+        setError(mapped.message);
       }
-      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -178,210 +144,286 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
 
   const handleGoogleLogin = async () => {
     setError('');
+    setInfoMessage('');
     setLoading(true);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
-      const fetchedUsername = user.displayName || 'Jogador Google';
-      const fetchedEmail = user.email || '';
-
-      const path = `users/${user.uid}`;
-      let userProfile: UserProfile | null = null;
-
-      try {
-        const docSnap = await getDoc(doc(db, 'users', user.uid));
-        if (docSnap.exists()) {
-          userProfile = docSnap.data() as UserProfile;
-        }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.GET, path);
+      const user = await loginWithGoogle(pendingCredential);
+      setPendingCredential(null);
+      setPendingLinkEmail('');
+      await handleSuccess(user);
+    } catch (err) {
+      const authErr = err as AuthActionError;
+      if (authErr?.code === 'auth/account-exists-with-different-credential' && authErr.pendingCredential) {
+        setPendingCredential(authErr.pendingCredential);
+        setPendingLinkEmail(authErr.pendingEmail || email);
+        if (authErr.pendingEmail) setEmail(authErr.pendingEmail);
+        setMode('login');
+        setInfoMessage(
+          'Já existe uma conta com este e-mail usando senha. Digite sua senha abaixo para entrar e vincular sua conta Google automaticamente.'
+        );
+      } else {
+        setError(mapAuthErrorMessage(err).message);
       }
-
-      if (!userProfile) {
-        userProfile = {
-          coins: 250,
-          stars: 0,
-          currentLevel: 1,
-          completedLevels: {},
-          chapterBackgrounds: {},
-          bgMode: 'nature',
-          activeNatureBg: 'floresta',
-          lastDailyDate: '',
-          dailyStreak: 0,
-          completedDailyDates: [],
-          lastClaimedGiftDate: '',
-          giftStreakDay: 1,
-          unlockedThemes: ['classic'],
-          currentTheme: 'classic',
-          unlockedHighlighters: ['amber'],
-          currentHighlighter: 'amber',
-          unlockedLetterStyles: ['standard'],
-          currentLetterStyle: 'standard',
-          unlockedAvatars: ['default'],
-          currentAvatar: 'default',
-          achievements: {},
-          stats: {
-            puzzlesSolved: 0,
-            wordsFound: 0,
-            hintsUsed: 0,
-            bestStreak: 0,
-            currentStreak: 0,
-            timePlayedSeconds: 0
-          }
-        };
-        await setDoc(doc(db, 'users', user.uid), {
-          uid: user.uid,
-          username: fetchedUsername,
-          email: fetchedEmail,
-          ...userProfile,
-          updatedAt: new Date().toISOString()
-        });
-      }
-
-      onLoginSuccess(userProfile, fetchedUsername, fetchedEmail);
-      onClose();
-    } catch (err: any) {
-      console.error('Google Auth error:', err);
-      setError('Erro ao entrar com Google. Tente novamente.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-fadeIn select-none">
-      <div className="bg-slate-900 border-2 border-amber-500/80 rounded-3xl w-full max-w-sm flex flex-col shadow-2xl overflow-hidden text-white">
-        {/* Header */}
-        <div className="p-4 bg-gradient-to-r from-amber-600 via-orange-600 to-amber-700 flex items-center justify-between text-slate-950">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center shadow-md">
-              <Sparkles className="w-5 h-5" />
+    <div
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md animate-fadeIn select-none"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md flex flex-col overflow-hidden rounded-3xl border-2 border-cyan-300/45 bg-[#090e24] text-white shadow-[0_0_50px_rgba(34,211,238,.22)] animate-scaleUp"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <header className="flex items-center justify-between border-b border-cyan-300/20 bg-gradient-to-r from-[#111942] via-[#1a1349] to-[#0b2342] px-4 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-300/40 bg-amber-400/15 text-amber-300">
+              {mode === 'reset' ? (
+                <KeyRound className="h-5 w-5" />
+              ) : (
+                <Sparkles className="h-5 w-5" />
+              )}
             </div>
             <div>
-              <h3 className="font-display font-black text-base uppercase tracking-wide text-white">
-                {isRegister ? 'Criar Nova Conta' : 'Entrar na Conta'}
+              <h3 className="font-display text-base font-black uppercase tracking-wide text-white">
+                {mode === 'register'
+                  ? 'Criar Conta na Nuvem'
+                  : mode === 'reset'
+                  ? 'Recuperar Senha'
+                  : 'Entrar na Conta'}
               </h3>
-              <p className="text-[11px] text-amber-100 font-medium">
-                {isRegister ? 'Salve seu progresso na nuvem' : 'Sua pontuação e moedas seguras'}
+              <p className="text-[11px] font-medium text-cyan-200/80">
+                {mode === 'reset'
+                  ? 'Receba o link de redefinição no seu e-mail'
+                  : 'Salve fases, moedas, avatares e compras em segurança'}
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-black/20 hover:bg-black/40 text-white flex items-center justify-center transition-transform active:scale-90 cursor-pointer"
+            aria-label="Fechar janela de conta"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-rose-500/30 active:scale-90 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" />
           </button>
-        </div>
+        </header>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          {error && (
-            <div className="p-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-medium text-center animate-shake">
-              {error}
+        <form onSubmit={handleSubmit} className="max-h-[80vh] space-y-3.5 overflow-y-auto p-5">
+          {hasGuestProgress && (
+            <div className="flex items-start gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 p-3 text-xs text-emerald-100">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+              <span>
+                Seu progresso atual como convidado será preservado e mesclado automaticamente à sua conta ao entrar.
+              </span>
             </div>
           )}
 
-          {isRegister && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-amber-400" />
-                Nome de Usuário
+          {pendingCredential && pendingLinkEmail && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 p-3 text-xs text-amber-100">
+              <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <span>
+                Vinculação segura pendente para <strong>{pendingLinkEmail}</strong>. Faça login com a senha desta conta para unir os dois acessos sem duplicar perfis.
+              </span>
+            </div>
+          )}
+
+          {error && (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/20 p-3 text-xs font-medium text-rose-100">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {infoMessage && (
+            <div className="rounded-xl border border-cyan-400/40 bg-cyan-500/15 p-3 text-xs font-medium text-cyan-100">
+              {infoMessage}
+            </div>
+          )}
+
+          {mode === 'register' && (
+            <div className="space-y-1">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
+                <UserIcon className="h-3.5 w-3.5 text-amber-400" />
+                Nome do Jogador
               </label>
               <input
                 type="text"
                 required
-                value={username}
-                onChange={e => setUsername(e.target.value)}
-                placeholder="Ex: MestreDasPalavras"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400 transition-colors"
+                maxLength={40}
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                placeholder="Ex: ExploradorEstelar"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
               />
             </div>
           )}
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-amber-400" />
+          <div className="space-y-1">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
+              <Mail className="h-3.5 w-3.5 text-amber-400" />
               E-mail
             </label>
             <input
               type="email"
               required
+              autoComplete="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="seu@email.com"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400 transition-colors"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-amber-400" />
-              Senha
-            </label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400 transition-colors"
-            />
-          </div>
+          {mode !== 'reset' && (
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
+                  <Lock className="h-3.5 w-3.5 text-amber-400" />
+                  Senha
+                </label>
+                {mode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError('');
+                      setInfoMessage('');
+                      setMode('reset');
+                    }}
+                    className="text-[11px] font-semibold text-cyan-300 hover:underline cursor-pointer"
+                  >
+                    Esqueci minha senha
+                  </button>
+                )}
+              </div>
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+          )}
+
+          {mode === 'register' && (
+            <div className="space-y-1">
+              <label className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
+                <Lock className="h-3.5 w-3.5 text-amber-400" />
+                Confirmar Senha
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Repita sua senha"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+          )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-display font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-950/50 transition-all active:scale-98 cursor-pointer disabled:opacity-50 mt-2"
+            className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 py-3 font-display text-sm font-black text-slate-950 shadow-lg transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
-              <div className="w-5 h-5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-            ) : isRegister ? (
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
+            ) : mode === 'register' ? (
               <>
-                <UserPlus className="w-4 h-4 stroke-[2.5]" />
-                <span>Cadastrar Conta</span>
+                <UserPlus className="h-4 w-4 stroke-[2.5]" />
+                <span>Criar Conta e Salvar Progresso</span>
+              </>
+            ) : mode === 'reset' ? (
+              <>
+                <Mail className="h-4 w-4 stroke-[2.5]" />
+                <span>Enviar Link de Recuperação</span>
               </>
             ) : (
               <>
-                <LogIn className="w-4 h-4 stroke-[2.5]" />
-                <span>Entrar</span>
+                <LogIn className="h-4 w-4 stroke-[2.5]" />
+                <span>Entrar com E-mail e Senha</span>
               </>
             )}
           </button>
 
-          <div className="relative flex py-2 items-center">
-            <div className="flex-grow border-t border-slate-800"></div>
-            <span className="flex-shrink mx-4 text-slate-500 text-[10px] uppercase font-bold tracking-wider">ou</span>
-            <div className="flex-grow border-t border-slate-800"></div>
-          </div>
+          {mode !== 'reset' ? (
+            <>
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-slate-800" />
+                <span className="mx-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  ou
+                </span>
+                <div className="flex-grow border-t border-slate-800" />
+              </div>
 
-          <button
-            type="button"
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-display font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-98 cursor-pointer disabled:opacity-50"
-          >
-            <Globe className="w-4 h-4 text-blue-600" />
-            <span>Continuar com Google</span>
-          </button>
+              <button
+                type="button"
+                onClick={handleGoogleLogin}
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-4 py-2.5 font-display text-xs font-black text-slate-900 shadow-md transition hover:bg-slate-100 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#EA4335"
+                    d="M12 10.2v3.9h5.4c-.2 1.2-1.5 3.6-5.4 3.6-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.1 14.6 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-2H12z"
+                  />
+                </svg>
+                <span>Entrar com Google</span>
+              </button>
 
-          <div className="text-center pt-2">
+              <div className="flex flex-col items-center gap-2 pt-1 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError('');
+                    setInfoMessage('');
+                    setMode(mode === 'register' ? 'login' : 'register');
+                  }}
+                  className="text-xs font-semibold text-amber-300 hover:underline cursor-pointer"
+                >
+                  {mode === 'register'
+                    ? 'Já tem uma conta? Entre aqui'
+                    : 'Não tem conta ainda? Cadastre-se grátis'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="text-[11px] font-medium text-slate-400 hover:text-white cursor-pointer"
+                >
+                  Continuar jogando como Convidado
+                </button>
+              </div>
+            </>
+          ) : (
             <button
               type="button"
-              onClick={() => setIsRegister(!isRegister)}
-              className="text-xs text-amber-400 hover:underline font-medium cursor-pointer"
+              onClick={() => {
+                setError('');
+                setInfoMessage('');
+                setMode('login');
+              }}
+              className="flex w-full items-center justify-center gap-1.5 pt-1 text-xs font-semibold text-cyan-300 hover:underline cursor-pointer"
             >
-              {isRegister ? 'Já tem uma conta? Entre aqui' : 'Não tem conta? Cadastre-se grátis'}
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Voltar para o login</span>
             </button>
-          </div>
+          )}
         </form>
 
-        {/* Footer info */}
-        <div className="px-4 py-2.5 bg-slate-950 border-t border-white/10 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Seus dados salvos em segurança na nuvem do Google Firebase</span>
-        </div>
+        <footer className="flex items-center justify-center gap-1.5 border-t border-white/10 bg-slate-950 px-4 py-2.5 text-[10px] text-slate-400">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          <span>Autenticação protegida via Firebase Authentication</span>
+        </footer>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { ThemeConfig } from '../types/game';
+import type { ThemeConfig } from '../types/game.ts';
 
 export const THEMES: ThemeConfig[] = [
   {
