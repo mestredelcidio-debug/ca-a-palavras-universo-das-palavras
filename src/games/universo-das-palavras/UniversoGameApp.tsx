@@ -123,6 +123,7 @@ export const UniversoGameApp: React.FC = () => {
   };
 
   const hydratedUidRef = useRef<string | null>(null);
+  const hydratingUidRef = useRef<string | null>(null);
   const cloudExistsRef = useRef<boolean>(false);
   const existingCloudPremiumRef = useRef<{ themes: string[]; avatars: string[] }>({
     themes: [],
@@ -132,6 +133,9 @@ export const UniversoGameApp: React.FC = () => {
   authUserRef.current = authUser;
 
   const hydrateUserFromCloud = useCallback(async (user: User) => {
+    // Prevent the Auth listener and the modal callback from hydrating the same UID concurrently.
+    if (hydratingUidRef.current === user.uid || hydratedUidRef.current === user.uid) return;
+    hydratingUidRef.current = user.uid;
     setSyncStatus('syncing');
     try {
       const localSnapshot = latestStateRef.current;
@@ -189,8 +193,11 @@ export const UniversoGameApp: React.FC = () => {
       setSyncStatus(cloudResult.fromCache && !navigator.onLine ? 'offline' : 'synced');
     } catch (err) {
       console.error('Erro ao hidratar perfil da nuvem:', err);
-      hydratedUidRef.current = user.uid;
+      // Do not mark the account hydrated after a failed read/write. Otherwise the
+      // autosync path can write an incomplete local profile over an existing cloud account.
       setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+    } finally {
+      if (hydratingUidRef.current === user.uid) hydratingUidRef.current = null;
     }
   }, []);
 
@@ -342,14 +349,19 @@ export const UniversoGameApp: React.FC = () => {
   // Flush sync on reconnect or app backgrounding
   useEffect(() => {
     const handleOnline = () => {
-      if (authUserRef.current) void syncNow();
+      const user = authUserRef.current;
+      if (!user) return;
+      if (hydratedUidRef.current !== user.uid) void hydrateUserFromCloud(user);
+      else void syncNow();
     };
     const handleOffline = () => {
       if (authUserRef.current) setSyncStatus('offline');
     };
     const handleVisibility = () => {
       if (document.visibilityState === 'hidden' && authUserRef.current) {
-        void syncNow();
+        const user = authUserRef.current;
+        if (hydratedUidRef.current !== user.uid) void hydrateUserFromCloud(user);
+        else void syncNow();
       }
     };
 
@@ -361,7 +373,7 @@ export const UniversoGameApp: React.FC = () => {
       window.removeEventListener('offline', handleOffline);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [syncNow]);
+  }, [syncNow, hydrateUserFromCloud]);
 
   const handleLogout = useCallback(async () => {
     try {
