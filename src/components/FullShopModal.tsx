@@ -15,7 +15,6 @@ import {
   Rocket,
   Gift,
   ShoppingBag,
-  RotateCcw,
   LogIn,
   CheckCircle2,
   AlertTriangle,
@@ -34,7 +33,6 @@ import {
   fetchStoreCatalog,
   isNativeAndroidBilling,
   purchasePlayProduct,
-  restoreVerifiedPurchases,
   type StoreProductWithCatalog,
   type VerifiedPurchaseGrant,
 } from '../services/BillingService';
@@ -94,7 +92,6 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   const [highlightedPackId, setHighlightedPackId] = useState<string | null>(null);
   const [storeCatalog, setStoreCatalog] = useState<Record<string, StoreProductWithCatalog>>({});
   const [busyProductId, setBusyProductId] = useState<string | null>(null);
-  const [restoring, setRestoring] = useState(false);
   const [billingFeedback, setBillingFeedback] = useState<{
     tone: 'success' | 'pending' | 'warning' | 'error';
     message: string;
@@ -181,35 +178,6 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
       }
     } finally {
       setBusyProductId(null);
-    }
-  };
-
-  const handleRestorePurchases = async () => {
-    setBillingFeedback(null);
-    if (!authUid) {
-      setBillingFeedback({
-        tone: 'warning',
-        message: 'Entre na sua conta para restaurar compras permanentes da Google Play.',
-      });
-      onOpenAuth?.();
-      return;
-    }
-
-    setRestoring(true);
-    try {
-      const res = await restoreVerifiedPurchases(authUid);
-      if (res.status === 'success') {
-        for (const grant of res.grants) {
-          onBillingGrant?.(grant);
-        }
-        setBillingFeedback({ tone: 'success', message: res.message });
-      } else if (res.status === 'empty') {
-        setBillingFeedback({ tone: 'warning', message: res.message });
-      } else {
-        setBillingFeedback({ tone: 'error', message: res.message });
-      }
-    } finally {
-      setRestoring(false);
     }
   };
 
@@ -435,7 +403,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
               </button>
               <button
                 type="button"
-                disabled={isBuyingThis || restoring}
+                disabled={isBuyingThis}
                 onClick={() => handleRealPurchase(playProduct.productId)}
                 className="rounded-lg bg-gradient-to-r from-fuchsia-500 to-violet-600 px-3 py-2 text-[10px] font-black text-white shadow-lg transition hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
               >
@@ -492,15 +460,6 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={handleRestorePurchases}
-              disabled={restoring || Boolean(busyProductId)}
-              className="hidden items-center gap-1.5 rounded-full border border-cyan-300/40 bg-cyan-500/15 px-3 py-1.5 text-[11px] font-black text-cyan-100 transition hover:bg-cyan-500/25 disabled:opacity-50 sm:flex cursor-pointer"
-            >
-              <RotateCcw size={14} className={restoring ? 'animate-spin' : ''} />
-              <span>{restoring ? 'Restaurando...' : 'Restaurar Compras'}</span>
-            </button>
             <div className="flex items-center gap-1.5 rounded-full border border-fuchsia-300/40 bg-black/30 px-2.5 py-1.5 text-xs font-black text-fuchsia-200 sm:px-3 sm:text-sm">
               <Gem size={16} />
               PREMIUM
@@ -541,15 +500,6 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                 </button>
               );
             })}
-            <button
-              type="button"
-              onClick={handleRestorePurchases}
-              disabled={restoring || Boolean(busyProductId)}
-              className="flex shrink-0 items-center gap-1.5 rounded-xl border border-cyan-300/30 bg-cyan-500/15 px-3 py-2.5 text-left text-[11px] font-black text-cyan-100 md:hidden cursor-pointer"
-            >
-              <RotateCcw size={14} className={restoring ? 'animate-spin' : ''} />
-              <span>Restaurar</span>
-            </button>
             <div className="mt-auto hidden rounded-xl border border-cyan-300/15 bg-cyan-950/30 p-3 md:block">
               <Rocket className="mb-2 text-cyan-300" size={23} />
               <p className="text-[11px] font-black text-cyan-100">EXPLORE MAIS</p>
@@ -824,7 +774,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                         <div className="mt-4 border-t border-white/10 pt-3">
                           <button
                             type="button"
-                            disabled={isBuying || restoring}
+                            disabled={isBuying}
                             onClick={() => handleRealPurchase(pack.id)}
                             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 px-4 py-3 text-[11px] font-black tracking-wider text-slate-950 shadow-[0_3px_0_#a34b08] transition hover:brightness-110 active:translate-y-0.5 active:shadow-none disabled:opacity-50 cursor-pointer"
                           >
