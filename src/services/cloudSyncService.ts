@@ -1,15 +1,8 @@
-import {
-  doc,
-  getDoc,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-} from 'firebase/firestore';
-import { User } from 'firebase/auth';
+import { supabase } from '../lib/supabase';
+import type { AppAuthUser } from './authService';
 import { CHAPTERS } from '../data/chapters';
 import { GLOBAL_MISSIONS, Mission, generateChapterMissions } from '../data/missions';
 import { PREMIUM_AVATAR_IDS, PREMIUM_THEME_IDS } from '../data/themes';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { GameSettings, UserProfile } from '../types/game';
 import { DEFAULT_SETTINGS, normalizeStoredProfile } from '../utils/storage';
 
@@ -87,7 +80,7 @@ export interface SyncLoadResult {
 function toIsoDate(value: unknown): string | undefined {
   if (!value) return undefined;
   if (typeof value === 'string') return value;
-  if (value instanceof Timestamp) return value.toDate().toISOString();
+  if (typeof value === 'object' && value !== null && 'toDate' in value && typeof (value as { toDate?: unknown }).toDate === 'function') return (value as { toDate: () => Date }).toDate().toISOString();
   if (typeof (value as { toDate?: () => Date }).toDate === 'function') {
     return (value as { toDate: () => Date }).toDate().toISOString();
   }
@@ -279,7 +272,7 @@ export function deserializeCloudDocument(
 }
 
 export function serializeToCloudDoc(
-  user: Pick<User, 'uid' | 'email' | 'photoURL' | 'providerData'>,
+  user: Pick<AppAuthUser, 'uid' | 'email' | 'photoURL' | 'providerData'>,
   state: FullPlayerState,
   options: { isCreate: boolean; includePremiumItemsFromExisting?: { themes: string[]; avatars: string[] } }
 ): CloudUserDocument {
@@ -362,12 +355,12 @@ export function serializeToCloudDoc(
     chapterMissionsProgress: compactChapterMissions(state.chapterMissionsMap),
     claimedChapters: Array.from(new Set([1, ...(state.claimedChapters || [])])).slice(0, 40),
     clientUpdatedAt: state.profile.clientUpdatedAt || new Date().toISOString(),
-    updatedAt: serverTimestamp(),
-    lastSyncedAt: serverTimestamp(),
+    updatedAt: new Date().toISOString(),
+    lastSyncedAt: new Date().toISOString(),
   };
 
   if (options.isCreate) {
-    docPayload.createdAt = serverTimestamp();
+    docPayload.createdAt = new Date().toISOString();
   }
 
   return docPayload;
@@ -617,33 +610,27 @@ export async function loadCloudPlayerState(
   uid: string,
   existingLocal?: Partial<UserProfile>
 ): Promise<SyncLoadResult> {
-  const path = `users/${uid}`;
-  try {
-    const snap = await getDoc(doc(db, 'users', uid));
-    if (!snap.exists()) {
-      return {
-        existsInCloud: false,
-        cloudState: null,
-        fromCache: snap.metadata.fromCache,
-      };
-    }
-
-    return {
-      existsInCloud: true,
-      cloudState: deserializeCloudDocument(snap.data() as Partial<CloudUserDocument>, existingLocal),
-      fromCache: snap.metadata.fromCache,
-    };
-  } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
+  const { data, error } = await supabase
+    .from('player_profiles')
+    .select('player_data')
+    .eq('user_id', uid)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.player_data) {
+    return { existsInCloud: false, cloudState: null, fromCache: false };
   }
+  return {
+    existsInCloud: true,
+    cloudState: deserializeCloudDocument(data.player_data as Partial<CloudUserDocument>, existingLocal),
+    fromCache: false,
+  };
 }
 
 export async function saveCloudPlayerState(
-  user: Pick<User, 'uid' | 'email' | 'photoURL' | 'providerData'>,
+  user: Pick<AppAuthUser, 'uid' | 'email' | 'photoURL' | 'providerData'>,
   state: FullPlayerState,
   options: { isCreate: boolean; existingCloudThemes?: string[]; existingCloudAvatars?: string[] }
 ): Promise<void> {
-  const path = `users/${user.uid}`;
   const payload = serializeToCloudDoc(user, state, {
     isCreate: options.isCreate,
     includePremiumItemsFromExisting: {
@@ -651,10 +638,10 @@ export async function saveCloudPlayerState(
       avatars: options.existingCloudAvatars || [],
     },
   });
-
-  try {
-    await setDoc(doc(db, 'users', user.uid), payload, { merge: !options.isCreate });
-  } catch (err) {
-    handleFirestoreError(err, options.isCreate ? OperationType.CREATE : OperationType.UPDATE, path);
-  }
+  const { error } = await supabase.from('player_profiles').upsert({
+    user_id: user.uid,
+    player_data: payload,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: 'user_id' });
+  if (error) throw error;
 }
