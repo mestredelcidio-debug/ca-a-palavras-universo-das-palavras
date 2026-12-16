@@ -15,9 +15,6 @@ export interface AppAuthUser {
 }
 export interface AuthActionError extends Error {
   code?: string;
-  pendingEmail?: string;
-  existingMethods?: string[];
-  pendingCredential?: unknown;
 }
 function toAppAuthUser(user: SupabaseUser | null): AppAuthUser | null {
   if (!user) return null;
@@ -107,7 +104,7 @@ export async function registerWithEmail(name: string, email: string, password: s
   void trackMetaAppEvent('CompleteRegistration', { method: 'email' });
   return user;
 }
-export async function loginWithEmail(email: string, password: string, _pendingCredential?: unknown): Promise<AppAuthUser> {
+export async function loginWithEmail(email: string, password: string): Promise<AppAuthUser> {
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (error) throw error;
   const user = toAppAuthUser(data.user);
@@ -115,7 +112,7 @@ export async function loginWithEmail(email: string, password: string, _pendingCr
   void trackMetaAppEvent('Login', { method: 'email' });
   return user;
 }
-export async function loginWithGoogle(_pendingCredential?: unknown): Promise<AppAuthUser | null> {
+export async function loginWithGoogle(): Promise<AppAuthUser | null> {
   await ensureNativeOAuthListener();
   const redirectTo = isNativeAndroid() ? NATIVE_REDIRECT : window.location.origin;
   const { data, error } = await supabase.auth.signInWithOAuth({
