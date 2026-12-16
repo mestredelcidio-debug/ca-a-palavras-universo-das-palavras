@@ -3,6 +3,7 @@ name: Build Android APK (Meta App Events)
 on:
   push:
     branches:
+      - main
       - feat/meta-android-app-events
   workflow_dispatch:
 
