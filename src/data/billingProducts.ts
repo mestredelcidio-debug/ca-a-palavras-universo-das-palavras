@@ -1,7 +1,7 @@
 import { COIN_PACKS } from './coinPacks.ts';
 import { AVATARS, PREMIUM_AVATAR_IDS, PREMIUM_THEME_IDS, THEMES } from './themes.ts';
 
-export const ANDROID_PACKAGE_NAME = 'com.mestredelcidio.cacapalavrasbrasil';
+export const ANDROID_PACKAGE_NAME = 'com.universodaspalavras';
 
 export type BillingProductKind = 'consumable' | 'non_consumable';
 
