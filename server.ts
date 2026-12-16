@@ -4,14 +4,12 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { createClient } from '@supabase/supabase-js';
 import { GoogleAuth } from 'google-auth-library';
 import {
   ANDROID_PACKAGE_NAME,
   getBillingProductById,
 } from './src/data/billingProducts.ts';
-import firebaseAppletConfig from './firebase-applet-config.json' with { type: 'json' };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,17 +17,17 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const EXPECTED_PACKAGE_NAME = process.env.ANDROID_PACKAGE_NAME || ANDROID_PACKAGE_NAME;
 
-// Initialize firebase-admin strictly for ID token verification (requires zero IAM / works on any project).
-const adminApp =
-  getApps()[0] ||
-  initializeApp({
-    projectId: firebaseAppletConfig.projectId,
-  });
-
-// In-memory replay guard scoped to server uptime.
-// NOTE: Persistent Firestore purchase ledger writes (firebase-admin/firestore) are intentionally
-// deferred until the Firebase project ownership / IAM tier (user-owned vs Starter Tier) is confirmed.
-const redeemedTokenHashes = new Map<string, { uid: string; productId: string; verifiedAt: string }>();
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lkiuvwkpiqfqlifuilnp.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY =
+  process.env.SUPABASE_ANON_KEY || 'sb_publishable_JtodN8x5NrmNbrmJyB_D3A_gXLPZjkr';
+const supabaseAuth = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+const supabaseAdmin = process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? createClient(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+  : null;
 
 interface PlayProductPurchaseResponse {
   purchaseTimeMillis?: string;
@@ -133,15 +131,15 @@ async function postPlayProductAction(
   }
 }
 
-async function authenticateFirebaseRequest(req: Request): Promise<string | null> {
+async function authenticateSupabaseRequest(req: Request): Promise<string | null> {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) return null;
-  const idToken = header.slice('Bearer '.length).trim();
-  if (!idToken) return null;
-
+  const accessToken = header.slice('Bearer '.length).trim();
+  if (!accessToken) return null;
   try {
-    const decoded = await getAuth(adminApp).verifyIdToken(idToken);
-    return decoded.uid;
+    const { data, error } = await supabaseAuth.auth.getUser(accessToken);
+    if (error || !data.user) return null;
+    return data.user.id;
   } catch {
     return null;
   }
@@ -184,12 +182,12 @@ export async function createAppServer() {
   });
 
   app.post('/api/billing/google-play/verify', async (req: Request, res: Response) => {
-    const uid = await authenticateFirebaseRequest(req);
+    const uid = await authenticateSupabaseRequest(req);
     if (!uid) {
       res.status(401).json({
         verified: false,
         code: 'UNAUTHENTICATED',
-        message: 'Token de autenticação Firebase ausente ou inválido.',
+        message: 'Token de autenticação Supabase ausente ou inválido.',
       });
       return;
     }
@@ -232,16 +230,15 @@ export async function createAppServer() {
       return;
     }
 
-    const tokenHash = sha256Hex(purchaseToken);
-    const alreadyRedeemed = redeemedTokenHashes.get(tokenHash);
-    if (alreadyRedeemed && product.kind === 'consumable') {
-      res.status(409).json({
+    if (!supabaseAdmin) {
+      res.status(503).json({
         verified: false,
-        code: 'TOKEN_ALREADY_USED',
-        message: 'Este comprovante de compra já foi validado e entregue anteriormente.',
+        code: 'SUPABASE_SERVER_KEY_MISSING',
+        message: 'A validação segura de compras aguarda a configuração de SUPABASE_SERVICE_ROLE_KEY no servidor.',
       });
       return;
     }
+    const tokenHash = sha256Hex(purchaseToken);
 
     let playAuth: GoogleAuth | null = null;
     try {
@@ -305,14 +302,18 @@ export async function createAppServer() {
       }
 
       const expectedAccountHash = sha256Hex(uid).slice(0, 64);
+      const purchaseTimestamp = Number(receipt.purchaseTimeMillis || 0);
+      const migrationCutoff = Date.parse('2026-12-16T00:00:00Z');
+      const isLegacyPurchase = purchaseTimestamp > 0 && purchaseTimestamp < migrationCutoff;
       if (
         receipt.obfuscatedExternalAccountId &&
-        receipt.obfuscatedExternalAccountId !== expectedAccountHash
+        receipt.obfuscatedExternalAccountId !== expectedAccountHash &&
+        !isLegacyPurchase
       ) {
         res.status(403).json({
           verified: false,
           code: 'ACCOUNT_MISMATCH',
-          message: 'Esta compra pertence a outro usuário.',
+          message: 'Esta compra está vinculada a outra conta do jogo.',
         });
         return;
       }
@@ -321,56 +322,72 @@ export async function createAppServer() {
         res.status(409).json({
           verified: false,
           code: 'ALREADY_CONSUMED',
-          message: 'Este pacote consumível já foi consumido anteriormente.',
+          message: 'Este pacote de moedas já foi consumido e não consta no histórico seguro de compras desta conta.',
         });
         return;
       }
 
-      let consumedOnServer = false;
-      let acknowledgedOnServer = receipt.acknowledgementState === 1;
+      const requestedGrant = {
+        productId: product.productId,
+        kind: product.kind,
+        orderId: receipt.orderId,
+        purchaseTokenHash: tokenHash,
+        coins: product.coins,
+        bonusItems: product.bonusItems,
+        avatarIds: product.avatarIds,
+        themeIds: product.themeIds,
+      };
 
-      if (product.kind === 'consumable') {
-        consumedOnServer = await postPlayProductAction(
-          playAuth,
-          EXPECTED_PACKAGE_NAME,
-          productId,
-          purchaseToken,
-          'consume'
-        );
-        if (consumedOnServer) {
-          acknowledgedOnServer = true;
-        }
-      } else if (!acknowledgedOnServer) {
-        acknowledgedOnServer = await postPlayProductAction(
-          playAuth,
-          EXPECTED_PACKAGE_NAME,
-          productId,
-          purchaseToken,
-          'acknowledge'
-        );
+      const { data: grantResult, error: grantError } = await supabaseAdmin.rpc('apply_verified_purchase', {
+        p_user_id: uid,
+        p_product_id: product.productId,
+        p_purchase_token_hash: tokenHash,
+        p_order_id: receipt.orderId || null,
+        p_product_kind: product.kind,
+        p_grant_data: requestedGrant,
+      });
+
+      if (grantError || !grantResult) {
+        console.error('Falha ao persistir compra no Supabase:', grantError);
+        res.status(500).json({
+          verified: false,
+          code: 'PURCHASE_LEDGER_WRITE_FAILED',
+          message: 'Não foi possível registrar a compra com segurança. Nenhum item foi consumido; tente novamente.',
+        });
+        return;
       }
 
-      redeemedTokenHashes.set(tokenHash, {
-        uid,
-        productId: product.productId,
-        verifiedAt: new Date().toISOString(),
-      });
+      const appliedNow = grantResult.applied === true;
+      const storedGrant = (grantResult.grant_data || requestedGrant) as typeof requestedGrant;
+      const grant = appliedNow
+        ? storedGrant
+        : {
+            ...storedGrant,
+            // The purchase has already been applied to the cloud profile. Do not add consumables twice.
+            coins: 0,
+            bonusItems: [],
+          };
+
+      let consumedOnServer = receipt.consumptionState === 1;
+      let acknowledgedOnServer = receipt.acknowledgementState === 1;
+      if (product.kind === 'consumable' && !consumedOnServer) {
+        consumedOnServer = await postPlayProductAction(
+          playAuth, EXPECTED_PACKAGE_NAME, productId, purchaseToken, 'consume'
+        );
+        if (consumedOnServer) acknowledgedOnServer = true;
+      } else if (product.kind === 'non_consumable' && !acknowledgedOnServer) {
+        acknowledgedOnServer = await postPlayProductAction(
+          playAuth, EXPECTED_PACKAGE_NAME, productId, purchaseToken, 'acknowledge'
+        );
+      }
 
       res.json({
         verified: true,
         status: 'verified',
+        alreadyApplied: !appliedNow,
         consumedOnServer,
         acknowledgedOnServer,
-        grant: {
-          productId: product.productId,
-          kind: product.kind,
-          orderId: receipt.orderId,
-          purchaseTokenHash: tokenHash,
-          coins: product.coins,
-          bonusItems: product.bonusItems,
-          avatarIds: product.avatarIds,
-          themeIds: product.themeIds,
-        },
+        grant,
       });
     } catch (err) {
       console.error('Erro na validação Google Play:', err);
