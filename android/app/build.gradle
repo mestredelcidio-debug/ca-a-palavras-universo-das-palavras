@@ -1,6 +1,7 @@
 apply plugin: 'com.android.application'
 
 android {
+    // Package ID aligned with the Google AdMob app registration.
     namespace = "com.universodaspalavras"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
