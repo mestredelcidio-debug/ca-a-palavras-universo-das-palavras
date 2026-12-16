@@ -301,6 +301,21 @@ export async function createAppServer() {
         return;
       }
 
+      const { data: existingLedger, error: ledgerLookupError } = await supabaseAdmin
+        .from('purchase_ledger')
+        .select('user_id, grant_data')
+        .eq('purchase_token_hash', tokenHash)
+        .maybeSingle();
+      if (ledgerLookupError) {
+        console.error('Falha ao consultar histórico de compras:', ledgerLookupError);
+        res.status(500).json({ verified: false, code: 'PURCHASE_LEDGER_READ_FAILED', message: 'Não foi possível consultar o histórico seguro de compras.' });
+        return;
+      }
+      if (existingLedger && existingLedger.user_id !== uid) {
+        res.status(403).json({ verified: false, code: 'PURCHASE_TOKEN_OWNED_BY_ANOTHER_ACCOUNT', message: 'Esta compra já está vinculada a outra conta do jogo.' });
+        return;
+      }
+
       const expectedAccountHash = sha256Hex(uid).slice(0, 64);
       const purchaseTimestamp = Number(receipt.purchaseTimeMillis || 0);
       const migrationCutoff = Date.parse('2026-12-16T00:00:00Z');
@@ -318,7 +333,7 @@ export async function createAppServer() {
         return;
       }
 
-      if (product.kind === 'consumable' && receipt.consumptionState === 1) {
+      if (product.kind === 'consumable' && receipt.consumptionState === 1 && !existingLedger) {
         res.status(409).json({
           verified: false,
           code: 'ALREADY_CONSUMED',
