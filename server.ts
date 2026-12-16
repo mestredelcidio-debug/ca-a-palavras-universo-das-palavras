@@ -61,9 +61,6 @@ function loadGooglePlayAuth(): GoogleAuth | null {
   });
 }
 
-// Keep unused `cert` import reference avoided cleanly if unneeded, or support optional admin cert when configured.
-void cert;
-
 async function fetchPlayProductPurchase(
   authClient: GoogleAuth,
   packageName: string,
