@@ -708,7 +708,7 @@ export const UniversoGameApp: React.FC = () => {
   void CHAPTERS;
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-start overflow-hidden bg-slate-950 font-body">
+    <div className="relative min-h-[100dvh] w-full flex flex-col items-center justify-start overflow-hidden bg-slate-950 font-body">
       <div
         className="fixed inset-0 w-full h-full bg-cover bg-center transition-all duration-700 pointer-events-none"
         style={{
