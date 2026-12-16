@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import type { User } from 'firebase/auth';
 import { HomeView } from '../../components/HomeView';
 import { GameView } from '../../components/GameView';
 import { ChaptersView } from '../../components/ChaptersView';
@@ -40,10 +39,9 @@ import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
 import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
-import { auth } from '../../lib/firebase';
 import { trackMetaAppEvent, trackMetaAppOpen } from '../../services/metaAppEvents';
 import { AdManager } from '../../services/AdManager';
-import { logoutAccount, subscribeAuthState } from '../../services/authService';
+import { logoutAccount, subscribeAuthState, type AppAuthUser } from '../../services/authService';
 import {
   loadCloudPlayerState,
   mergeLocalAndCloudState,
@@ -70,8 +68,8 @@ export const UniversoGameApp: React.FC = () => {
   );
   const [claimedChapters, setClaimedChapters] = useState<number[]>(() => loadClaimedChapters());
 
-  // Firebase Authentication & Cloud Sync State
-  const [authUser, setAuthUser] = useState<User | null>(() => auth.currentUser);
+  // Supabase Authentication & Cloud Sync State
+  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline' | 'error'>(
     'idle'
   );
@@ -142,10 +140,10 @@ export const UniversoGameApp: React.FC = () => {
     themes: [],
     avatars: [],
   });
-  const authUserRef = useRef<User | null>(authUser);
+  const authUserRef = useRef<AppAuthUser | null>(authUser);
   authUserRef.current = authUser;
 
-  const hydrateUserFromCloud = useCallback(async (user: User) => {
+  const hydrateUserFromCloud = useCallback(async (user: AppAuthUser) => {
     // Prevent the Auth listener and the modal callback from hydrating the same UID concurrently.
     if (hydratingUidRef.current === user.uid || hydratedUidRef.current === user.uid) return;
     hydratingUidRef.current = user.uid;
@@ -238,7 +236,7 @@ export const UniversoGameApp: React.FC = () => {
     }
   }, []);
 
-  // Listen for Firebase Auth state across reloads and app restarts
+  // Listen for Supabase Auth state across reloads and app restarts
   useEffect(() => {
     const unsubscribe = subscribeAuthState((user) => {
       setAuthUser(user);
