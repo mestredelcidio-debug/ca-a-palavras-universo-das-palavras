@@ -1,7 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Caça-Palavras Brasil</string>
-    <string name="title_activity_main">Caça-Palavras Brasil</string>
-    <string name="package_name">com.mestredelcidio.cacapalavrasbrasil</string>
-    <string name="custom_url_scheme">com.mestredelcidio.cacapalavrasbrasil</string>
+    <string name="app_name">Universo das Palavras</string>
+    <string name="title_activity_main">Universo das Palavras</string>
+    <string name="package_name">com.universodaspalavras</string>
+    <string name="custom_url_scheme">com.universodaspalavras</string>
+    <!-- Meta App Events configuration -->
+    <string name="facebook_app_id" translatable="false">1146397424697640</string>
+    <string name="facebook_client_token" translatable="false">1146397424697640|g1u_GEBYyMV1VVZWMxCwiV0Cc4I</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-4083619170274018~5460279966</string>
 </resources>

@@ -1,4 +1,4 @@
-package com.mestredelcidio.cacapalavrasbrasil;
+package com.universodaspalavras;
 
 import com.getcapacitor.BridgeActivity;
 

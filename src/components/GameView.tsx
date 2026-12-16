@@ -41,6 +41,7 @@ import { TropicalPartyParticles, TropicalParticle } from './TropicalPartyParticl
 import { playWordFoundChime, playHintSparkle, playLetterTick } from '../utils/audio';
 import { MatchFooterAd } from './MatchFooterAd';
 import { GameplayRewardAd } from './GameplayRewardAd';
+import { trackMetaAppEvent } from '../services/metaAppEvents';
 
 interface GameViewProps {
   levelNumber: number;
@@ -176,6 +177,15 @@ export const GameView: React.FC<GameViewProps> = ({
 
   // Defeat / Emergency Buy Modal
   const [defeatModalOpen, setDefeatModalOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (defeatModalOpen) {
+      void trackMetaAppEvent('LevelFail', {
+        level_id: levelNumber,
+        game_mode: activeMode?.id ?? 0,
+      });
+    }
+  }, [defeatModalOpen, levelNumber, activeMode?.id]);
   const [defeatReason, setDefeatReason] = useState<string>('');
 
   // Reset when puzzle changes

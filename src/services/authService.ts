@@ -20,6 +20,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, googleProvider } from '../lib/firebase';
+import { trackMetaAppEvent } from './metaAppEvents';
 
 export interface AuthActionError extends Error {
   code?: string;
@@ -116,6 +117,7 @@ export async function registerWithEmail(
   const trimmedName = name.trim() || 'Explorador';
   const trimmedEmail = email.trim();
   const credential = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
+  void trackMetaAppEvent('CompleteRegistration', { method: 'email' });
   await updateProfile(credential.user, { displayName: trimmedName });
   // Trigger verification email best-effort without blocking account usage.
   try {
@@ -133,6 +135,7 @@ export async function loginWithEmail(
 ): Promise<User> {
   const trimmedEmail = email.trim();
   const result = await signInWithEmailAndPassword(auth, trimmedEmail, password);
+  void trackMetaAppEvent('Login', { method: 'email' });
   if (pendingCredentialToLink) {
     try {
       await linkWithCredential(result.user, pendingCredentialToLink);
@@ -173,6 +176,8 @@ export async function loginWithGoogle(
       const result = await signInWithPopup(auth, googleProvider);
       signedInUser = result.user;
     }
+
+    void trackMetaAppEvent('Login', { method: isNativeAndroid() ? 'google' : 'google_web' });
 
     if (pendingCredentialToLink) {
       try {
