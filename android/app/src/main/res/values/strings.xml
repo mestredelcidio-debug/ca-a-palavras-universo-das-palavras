@@ -7,4 +7,5 @@
     <!-- Meta App Events configuration -->
     <string name="facebook_app_id" translatable="false">1146397424697640</string>
     <string name="facebook_client_token" translatable="false">1146397424697640|g1u_GEBYyMV1VVZWMxCwiV0Cc4I</string>
+    <string name="admob_app_id" translatable="false">ca-app-pub-4083619170274018~5460279966</string>
 </resources>
