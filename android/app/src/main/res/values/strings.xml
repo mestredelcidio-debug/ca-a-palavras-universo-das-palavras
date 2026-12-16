@@ -4,4 +4,7 @@
     <string name="title_activity_main">Caça-Palavras Brasil</string>
     <string name="package_name">com.mestredelcidio.cacapalavrasbrasil</string>
     <string name="custom_url_scheme">com.mestredelcidio.cacapalavrasbrasil</string>
+    <!-- Preencher com os identificadores do aplicativo criado no Meta for Developers. -->
+    <string name="facebook_app_id" translatable="false"></string>
+    <string name="facebook_client_token" translatable="false"></string>
 </resources>
