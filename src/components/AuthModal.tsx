@@ -14,7 +14,7 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
-import type { AuthCredential, User } from 'firebase/auth';
+import type { AppAuthUser } from '../services/authService';
 import {
   AuthActionError,
   loginWithEmail,
@@ -32,7 +32,7 @@ interface AuthModalProps {
   defaultMode?: AuthMode;
   initialPlayerName?: string;
   hasGuestProgress?: boolean;
-  onAuthenticated: (user: User) => Promise<void> | void;
+  onAuthenticated: (user: AppAuthUser) => Promise<void> | void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -54,7 +54,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   // Holds a pending credential when two auth methods collide on the same e-mail.
   const [pendingLinkEmail, setPendingLinkEmail] = useState('');
-  const [pendingCredential, setPendingCredential] = useState<AuthCredential | null>(null);
+  const [pendingCredential, setPendingCredential] = useState<unknown>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -70,7 +70,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSuccess = async (user: User) => {
+  const handleSuccess = async (user: AppAuthUser) => {
     await onAuthenticated(user);
     onClose();
   };
@@ -129,7 +129,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
     } catch (err) {
       const mapped = mapAuthErrorMessage(err);
-      if (mode === 'register' && mapped.code === 'auth/email-already-in-use') {
+      if (mapped.code === 'auth/email-not-confirmed') {
+        setInfoMessage(mapped.message);
+        setMode('login');
+      } else if (mode === 'register' && mapped.code === 'auth/email-already-in-use') {
         setMode('login');
         setInfoMessage(
           'Este e-mail já está cadastrado. Entre com sua senha ou use o Google para acessar sua conta.'
@@ -150,7 +153,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const user = await loginWithGoogle(pendingCredential);
       setPendingCredential(null);
       setPendingLinkEmail('');
-      await handleSuccess(user);
+      if (user) await handleSuccess(user);
+      else setInfoMessage('Conclua o acesso à sua conta Google na janela aberta. O jogo será conectado automaticamente ao retornar.');
     } catch (err) {
       const authErr = err as AuthActionError;
       if (authErr?.code === 'auth/account-exists-with-different-credential' && authErr.pendingCredential) {
