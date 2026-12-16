@@ -49,6 +49,7 @@ import {
   type FullPlayerState,
 } from '../../services/cloudSyncService';
 import {
+  restoreVerifiedPurchases,
   subscribePendingPurchases,
   type VerifiedPurchaseGrant,
 } from '../../services/BillingService';
@@ -141,6 +142,7 @@ export const UniversoGameApp: React.FC = () => {
     avatars: [],
   });
   const authUserRef = useRef<AppAuthUser | null>(authUser);
+  const restoredUidRef = useRef<string | null>(null);
   authUserRef.current = authUser;
 
   const hydrateUserFromCloud = useCallback(async (user: AppAuthUser) => {
@@ -285,6 +287,23 @@ export const UniversoGameApp: React.FC = () => {
     });
   }, []);
 
+  // Restore verified purchases automatically after the player's cloud profile is loaded.
+  // The Supabase purchase ledger makes repeated checks idempotent and prevents double-crediting coin packs.
+  useEffect(() => {
+    if (!authUser || syncStatus !== 'synced' || restoredUidRef.current === authUser.uid) return;
+    restoredUidRef.current = authUser.uid;
+    let active = true;
+    void restoreVerifiedPurchases(authUser.uid).then((result) => {
+      if (!active) return;
+      if (result.status === 'success') {
+        result.grants.forEach((grant) => applyVerifiedBillingGrant(grant));
+      } else if (result.status === 'error') {
+        console.warn('Restauração automática de compras não concluída:', result.message);
+      }
+    });
+    return () => { active = false; };
+  }, [authUser, syncStatus, applyVerifiedBillingGrant]);
+
   // Recover pending Play Store transactions automatically (e.g., delayed approvals)
   useEffect(() => {
     let cleanup: (() => Promise<void>) | undefined;
@@ -394,6 +413,7 @@ export const UniversoGameApp: React.FC = () => {
     }
     await logoutAccount();
     hydratedUidRef.current = null;
+    restoredUidRef.current = null;
     cloudExistsRef.current = false;
     existingCloudPremiumRef.current = { themes: [], avatars: [] };
     // Detach account wallet so a subsequent user cannot inherit the previous account's coins/unlocks
