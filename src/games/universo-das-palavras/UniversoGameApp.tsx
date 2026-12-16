@@ -152,8 +152,11 @@ export const UniversoGameApp: React.FC = () => {
     setSyncStatus('syncing');
     try {
       const localSnapshot = latestStateRef.current;
+      // On the first Supabase sign-in, preserve local progress left by the previous
+      // Firebase account as well as true guest progress. Premium purchases are still
+      // re-verified with Google Play before being restored.
       const isUnmigratedGuest =
-        !localSnapshot.profile.uid && !hasAccountBeenMigrated(user.uid);
+        localSnapshot.profile.uid !== user.uid && !hasAccountBeenMigrated(user.uid);
 
       const cloudResult = await loadCloudPlayerState(user.uid, localSnapshot.profile);
       cloudExistsRef.current = cloudResult.existsInCloud;
