@@ -1,8 +1,8 @@
 {
-	"appId": "com.mestredelcidio.cacapalavrasbrasil",
-	"appName": "Caça-Palavras Brasil",
-	"webDir": "dist",
-	"server": {
-		"androidScheme": "https"
-	}
+  "appId": "com.universodaspalavras",
+  "appName": "Universo das Palavras",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
 }
