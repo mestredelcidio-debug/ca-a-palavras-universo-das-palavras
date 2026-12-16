@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { User } from 'firebase/auth';
+import type { AppAuthUser } from '../services/authService';
 import {
   X,
   Settings,
@@ -36,12 +36,12 @@ interface ProfileModalProps {
   onOpenSettings: () => void;
   onOpenShop: () => void;
   onOpenAuth: (mode?: 'login' | 'register') => void;
-  authUser: User | null;
+  authUser: AppAuthUser | null;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
   lastSyncedAt?: string;
   onSyncNow: () => Promise<void> | void;
   onLogout: () => Promise<void> | void;
-  onAccountUpdated: (user: User) => Promise<void> | void;
+  onAccountUpdated: (user: AppAuthUser) => Promise<void> | void;
   playerName: string;
   currentAvatar: string;
   unlockedAvatars: string[];
