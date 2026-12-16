@@ -40,7 +40,9 @@ export class AdManager {
         }
       })();
     }
-    return this.initialization;
+    const ready = await this.initialization;
+    if (!ready) this.initialization = null;
+    return ready;
   }
   public async showRewarded(_placement: 'rewarded_coins' | 'rewarded_powerup' | 'rewarded_revive' = 'rewarded_coins'): Promise<{ rewarded: boolean }> {
     try {
