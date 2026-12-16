@@ -64,7 +64,9 @@ async function ensureNativeOAuthListener(): Promise<void> {
     await App.addListener('appUrlOpen', async ({ url }) => {
       if (!url.startsWith(NATIVE_REDIRECT)) return;
       try {
-        const { error } = await supabase.auth.exchangeCodeForSession(url);
+        const callbackCode = new URL(url).searchParams.get('code');
+        if (!callbackCode) throw new Error('Código de retorno do Google não encontrado.');
+        const { error } = await supabase.auth.exchangeCodeForSession(callbackCode);
         if (error) throw error;
         await Browser.close();
       } catch (error) {
@@ -117,7 +119,7 @@ export async function loginWithGoogle(_pendingCredential?: unknown): Promise<App
   await ensureNativeOAuthListener();
   const redirectTo = isNativeAndroid() ? NATIVE_REDIRECT : window.location.origin;
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google', options: { redirectTo, skipBrowserRedirect: isNativeAndroid() },
+    provider: 'google', options: { redirectTo },
   });
   if (error) throw error;
   if (!data.url) throw new Error('O Supabase não retornou a URL de autenticação Google.');
