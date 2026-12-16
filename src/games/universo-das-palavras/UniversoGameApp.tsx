@@ -41,6 +41,7 @@ import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
 import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
 import { auth } from '../../lib/firebase';
+import { trackMetaAppEvent, trackMetaAppOpen } from '../../services/metaAppEvents';
 import { logoutAccount, subscribeAuthState } from '../../services/authService';
 import {
   loadCloudPlayerState,
@@ -57,6 +58,10 @@ const MAX_CAMPAIGN_LEVEL = 456;
 
 export const UniversoGameApp: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>(() => loadUserProfile());
+
+  useEffect(() => {
+    trackMetaAppOpen();
+  }, []);
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [globalMissions, setGlobalMissions] = useState<Mission[]>(() => loadSavedGlobalMissions());
   const [chapterMissionsMap, setChapterMissionsMap] = useState<Record<number, Mission[]>>(() =>
@@ -429,6 +434,7 @@ export const UniversoGameApp: React.FC = () => {
       setPuzzle(newPuzzle);
       setCurrentLevelHintsUsed(0);
       setCurrentTab('game');
+      void trackMetaAppEvent('LevelStart', { level_id: lvl, difficulty: diff });
     },
     [activeSelectedLevel, profile.currentLevel, selectedDifficulty]
   );
@@ -448,6 +454,7 @@ export const UniversoGameApp: React.FC = () => {
       setPuzzle(newPuzzle);
       setCurrentLevelHintsUsed(0);
       setCurrentTab('game');
+      void trackMetaAppEvent('LevelStart', { level_id: lvl, game_mode: mode.id });
     },
     [profile.currentLevel]
   );
@@ -469,6 +476,7 @@ export const UniversoGameApp: React.FC = () => {
 
   const handleLevelComplete = useCallback(
     (level: number, timeSpent: number) => {
+      void trackMetaAppEvent('LevelComplete', { level_id: level, time_seconds: timeSpent });
       const earnedCoins = 3 + Math.floor(Math.random() * 3);
       const earnedStars = timeSpent < 90 ? 3 : timeSpent < 160 ? 2 : 1;
 
