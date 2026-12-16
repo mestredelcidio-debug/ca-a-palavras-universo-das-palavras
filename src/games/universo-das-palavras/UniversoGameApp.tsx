@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import type { User } from 'firebase/auth';
 import { HomeView } from '../../components/HomeView';
 import { GameView } from '../../components/GameView';
 import { ChaptersView } from '../../components/ChaptersView';
@@ -40,10 +39,9 @@ import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
 import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
-import { auth } from '../../lib/firebase';
 import { trackMetaAppEvent, trackMetaAppOpen } from '../../services/metaAppEvents';
 import { AdManager } from '../../services/AdManager';
-import { logoutAccount, subscribeAuthState } from '../../services/authService';
+import { logoutAccount, subscribeAuthState, type AppAuthUser } from '../../services/authService';
 import {
   loadCloudPlayerState,
   mergeLocalAndCloudState,
@@ -51,6 +49,7 @@ import {
   type FullPlayerState,
 } from '../../services/cloudSyncService';
 import {
+  restoreVerifiedPurchases,
   subscribePendingPurchases,
   type VerifiedPurchaseGrant,
 } from '../../services/BillingService';
@@ -70,8 +69,8 @@ export const UniversoGameApp: React.FC = () => {
   );
   const [claimedChapters, setClaimedChapters] = useState<number[]>(() => loadClaimedChapters());
 
-  // Firebase Authentication & Cloud Sync State
-  const [authUser, setAuthUser] = useState<User | null>(() => auth.currentUser);
+  // Supabase Authentication & Cloud Sync State
+  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline' | 'error'>(
     'idle'
   );
@@ -142,18 +141,22 @@ export const UniversoGameApp: React.FC = () => {
     themes: [],
     avatars: [],
   });
-  const authUserRef = useRef<User | null>(authUser);
+  const authUserRef = useRef<AppAuthUser | null>(authUser);
+  const restoredUidRef = useRef<string | null>(null);
   authUserRef.current = authUser;
 
-  const hydrateUserFromCloud = useCallback(async (user: User) => {
+  const hydrateUserFromCloud = useCallback(async (user: AppAuthUser) => {
     // Prevent the Auth listener and the modal callback from hydrating the same UID concurrently.
     if (hydratingUidRef.current === user.uid || hydratedUidRef.current === user.uid) return;
     hydratingUidRef.current = user.uid;
     setSyncStatus('syncing');
     try {
       const localSnapshot = latestStateRef.current;
+      // On the first Supabase sign-in, preserve local progress left by the previous
+      // Firebase account as well as true guest progress. Premium purchases are still
+      // re-verified with Google Play before being restored.
       const isUnmigratedGuest =
-        !localSnapshot.profile.uid && !hasAccountBeenMigrated(user.uid);
+        localSnapshot.profile.uid !== user.uid && !hasAccountBeenMigrated(user.uid);
 
       const cloudResult = await loadCloudPlayerState(user.uid, localSnapshot.profile);
       cloudExistsRef.current = cloudResult.existsInCloud;
@@ -238,7 +241,7 @@ export const UniversoGameApp: React.FC = () => {
     }
   }, []);
 
-  // Listen for Firebase Auth state across reloads and app restarts
+  // Listen for Supabase Auth state across reloads and app restarts
   useEffect(() => {
     const unsubscribe = subscribeAuthState((user) => {
       setAuthUser(user);
@@ -286,6 +289,23 @@ export const UniversoGameApp: React.FC = () => {
       });
     });
   }, []);
+
+  // Restore verified purchases automatically after the player's cloud profile is loaded.
+  // The Supabase purchase ledger makes repeated checks idempotent and prevents double-crediting coin packs.
+  useEffect(() => {
+    if (!authUser || syncStatus !== 'synced' || restoredUidRef.current === authUser.uid) return;
+    restoredUidRef.current = authUser.uid;
+    let active = true;
+    void restoreVerifiedPurchases(authUser.uid).then((result) => {
+      if (!active) return;
+      if (result.status === 'success') {
+        result.grants.forEach((grant) => applyVerifiedBillingGrant(grant));
+      } else if (result.status === 'error') {
+        console.warn('Restauração automática de compras não concluída:', result.message);
+      }
+    });
+    return () => { active = false; };
+  }, [authUser, syncStatus, applyVerifiedBillingGrant]);
 
   // Recover pending Play Store transactions automatically (e.g., delayed approvals)
   useEffect(() => {
@@ -396,6 +416,7 @@ export const UniversoGameApp: React.FC = () => {
     }
     await logoutAccount();
     hydratedUidRef.current = null;
+    restoredUidRef.current = null;
     cloudExistsRef.current = false;
     existingCloudPremiumRef.current = { themes: [], avatars: [] };
     // Detach account wallet so a subsequent user cannot inherit the previous account's coins/unlocks

@@ -214,7 +214,7 @@ assert.ok(SHOP_BUNDLES.every(bundle => bundle.contents.every(item => allConsumab
 assert.ok(gameApp.includes('const earnedCoins = 3 + Math.floor(Math.random() * 3)'), 'A conclusão de fase deve pagar apenas 3 a 5 moedas');
 assert.ok(gameApp.includes("item.category === 'bundle'"), 'A compra de combo deve creditar todos os itens do pacote');
 const adManagerSource = readFileSync('src/services/AdManager.ts', 'utf8');
-assert.ok(adManagerSource.includes('hasRewardedPlugin'), 'Anúncios recompensados exigem plugin nativo instalado');
+assert.ok(adManagerSource.includes('hasAdMobPlugin') && adManagerSource.includes('isRewardedAvailable'), 'Anúncios recompensados exigem plugin AdMob nativo instalado');
 assert.ok(!adManagerSource.includes('window.confirm'), 'A versão web não pode simular anúncios recompensados');
 const rewardModalSource = readFileSync('src/components/RewardBoxesModal.tsx', 'utf8');
 assert.ok(rewardModalSource.includes('DAILY_AD_LIMIT = 3'), 'A central deve limitar anúncios recompensados a três por dia');

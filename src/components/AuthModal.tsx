@@ -10,13 +10,11 @@ import {
   ShieldCheck,
   KeyRound,
   ArrowLeft,
-  Link2,
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
-import type { AuthCredential, User } from 'firebase/auth';
+import type { AppAuthUser } from '../services/authService';
 import {
-  AuthActionError,
   loginWithEmail,
   loginWithGoogle,
   mapAuthErrorMessage,
@@ -32,7 +30,7 @@ interface AuthModalProps {
   defaultMode?: AuthMode;
   initialPlayerName?: string;
   hasGuestProgress?: boolean;
-  onAuthenticated: (user: User) => Promise<void> | void;
+  onAuthenticated: (user: AppAuthUser) => Promise<void> | void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -52,9 +50,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [infoMessage, setInfoMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Holds a pending credential when two auth methods collide on the same e-mail.
-  const [pendingLinkEmail, setPendingLinkEmail] = useState('');
-  const [pendingCredential, setPendingCredential] = useState<AuthCredential | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -64,13 +59,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setInfoMessage('');
     setPassword('');
     setConfirmPassword('');
-    setPendingCredential(null);
-    setPendingLinkEmail('');
   }, [isOpen, defaultMode, initialPlayerName]);
 
   if (!isOpen) return null;
 
-  const handleSuccess = async (user: User) => {
+  const handleSuccess = async (user: AppAuthUser) => {
     await onAuthenticated(user);
     onClose();
   };
@@ -122,14 +115,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         const user = await registerWithEmail(playerName, trimmedEmail, password);
         await handleSuccess(user);
       } else {
-        const user = await loginWithEmail(trimmedEmail, password, pendingCredential);
-        setPendingCredential(null);
-        setPendingLinkEmail('');
+        const user = await loginWithEmail(trimmedEmail, password);
         await handleSuccess(user);
       }
     } catch (err) {
       const mapped = mapAuthErrorMessage(err);
-      if (mode === 'register' && mapped.code === 'auth/email-already-in-use') {
+      if (mapped.code === 'auth/email-not-confirmed') {
+        setInfoMessage(mapped.message);
+        setMode('login');
+      } else if (mode === 'register' && mapped.code === 'auth/email-already-in-use') {
         setMode('login');
         setInfoMessage(
           'Este e-mail já está cadastrado. Entre com sua senha ou use o Google para acessar sua conta.'
@@ -147,23 +141,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setInfoMessage('');
     setLoading(true);
     try {
-      const user = await loginWithGoogle(pendingCredential);
-      setPendingCredential(null);
-      setPendingLinkEmail('');
-      await handleSuccess(user);
+      const user = await loginWithGoogle();
+      if (user) await handleSuccess(user);
+      else setInfoMessage('Conclua o acesso à sua conta Google na janela aberta. O jogo será conectado automaticamente ao retornar.');
     } catch (err) {
-      const authErr = err as AuthActionError;
-      if (authErr?.code === 'auth/account-exists-with-different-credential' && authErr.pendingCredential) {
-        setPendingCredential(authErr.pendingCredential);
-        setPendingLinkEmail(authErr.pendingEmail || email);
-        if (authErr.pendingEmail) setEmail(authErr.pendingEmail);
-        setMode('login');
-        setInfoMessage(
-          'Já existe uma conta com este e-mail usando senha. Digite sua senha abaixo para entrar e vincular sua conta Google automaticamente.'
-        );
-      } else {
-        setError(mapAuthErrorMessage(err).message);
-      }
+      setError(mapAuthErrorMessage(err).message);
     } finally {
       setLoading(false);
     }
@@ -218,15 +200,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
               <span>
                 Seu progresso atual como convidado será preservado e mesclado automaticamente à sua conta ao entrar.
-              </span>
-            </div>
-          )}
-
-          {pendingCredential && pendingLinkEmail && (
-            <div className="flex items-start gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 p-3 text-xs text-amber-100">
-              <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-              <span>
-                Vinculação segura pendente para <strong>{pendingLinkEmail}</strong>. Faça login com a senha desta conta para unir os dois acessos sem duplicar perfis.
               </span>
             </div>
           )}
