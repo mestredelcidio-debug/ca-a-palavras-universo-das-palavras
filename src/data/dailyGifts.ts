@@ -3,51 +3,51 @@ import { DailyGiftReward } from '../types/game';
 export const DAILY_GIFTS: DailyGiftReward[] = [
   {
     day: 1,
-    coins: 50,
+    coins: 5,
     title: 'Boas-Vindas',
     description: 'Início da sua jornada diária',
     iconName: 'Coins'
   },
   {
     day: 2,
-    coins: 75,
+    coins: 8,
     title: 'Olho de Águia',
     description: 'Moedas + bônus de perspicácia',
     iconName: 'Lightbulb'
   },
   {
     day: 3,
-    coins: 100,
+    coins: 12,
     title: 'Ritmo Tropical',
     description: 'Recompensa de perseverança',
     iconName: 'Coins'
   },
   {
     day: 4,
-    coins: 130,
+    coins: 16,
     title: 'Bússola Dourada',
     description: 'Moedas para revelar caminhos',
     iconName: 'Compass'
   },
   {
     day: 5,
-    coins: 160,
+    coins: 20,
     title: 'Caçador Focado',
     description: 'Grande impulso de moedas',
     iconName: 'Coins'
   },
   {
     day: 6,
-    coins: 200,
+    coins: 25,
     title: 'Mestre da Fauna',
     description: 'Prêmio de alta sequência',
     iconName: 'Sparkles'
   },
   {
     day: 7,
-    coins: 350,
+    coins: 35,
     title: 'Super Baú Brasil',
-    description: 'Prêmio Supremo da semana: 350 moedas + 3 estrelas!',
+    description: 'Prêmio especial da semana: 35 moedas + 3 estrelas!',
     iconName: 'Gift',
     isSpecial: true
   }
