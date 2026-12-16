@@ -6,10 +6,6 @@
     "androidScheme": "https"
   },
   "plugins": {
-    "FirebaseAuthentication": {
-      "skipNativeAuth": false,
-      "providers": ["google.com"]
-    },
     "NativePurchases": {
       "autoFinishTransactions": false
     }
