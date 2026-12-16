@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/meta-android-app-events
+      - migration/firebase-to-supabase
   workflow_dispatch:
 
 permissions:
@@ -40,6 +41,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm install --no-package-lock
+
+      - name: TypeScript validation
+        run: npm run lint
 
       - name: Build web application
         run: npm run build
