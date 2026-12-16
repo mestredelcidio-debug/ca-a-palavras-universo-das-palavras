@@ -8,7 +8,14 @@ No Meta for Developers, crie/selecione o aplicativo Meta para Android e cadastre
 
 `com.mestredelcidio.cacapalavrasbrasil`
 
-Depois preencha em `android/app/src/main/res/values/strings.xml`:
+Depois preencha em `android/app/src/main/res/values/strings.xml` e adicione os metadados abaixo dentro de `<application>` em `android/app/src/main/AndroidManifest.xml` (a configuração fica deliberadamente desativada até existirem credenciais reais):
+
+```xml
+<meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id" />
+<meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />
+```
+
+Valores de strings:
 
 - `facebook_app_id`: App ID numérico da Meta.
 - `facebook_client_token`: Client Token do mesmo aplicativo.
