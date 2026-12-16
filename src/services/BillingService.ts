@@ -326,7 +326,7 @@ export async function purchasePlayProduct(
       return {
         status: 'error',
         message:
-          'Este item já pertence à sua conta Google Play. Toque em "Restaurar Compras" para reativá-lo.',
+          'Este item já pertence à sua conta Google Play. Entre na mesma conta do jogo para recuperar seus itens automaticamente.',
       };
     }
 
