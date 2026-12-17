@@ -140,7 +140,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full min-h-screen flex flex-col justify-between overflow-y-auto select-none pb-2 scrollbar-none">
+    <div className="relative w-full h-full min-h-0 flex-1 flex flex-col justify-between overflow-y-auto select-none pb-2 scrollbar-none">
       {/* 1. TOP HEADER */}
       <header className="w-full max-w-md mx-auto flex items-center justify-between px-4 pt-3 z-30 shrink-0">
         <div className="flex items-center gap-2.5">

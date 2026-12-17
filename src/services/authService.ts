@@ -116,7 +116,7 @@ export async function loginWithGoogle(): Promise<AppAuthUser | null> {
   await ensureNativeOAuthListener();
   const redirectTo = isNativeAndroid() ? NATIVE_REDIRECT : window.location.origin;
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google', options: { redirectTo },
+    provider: 'google', options: { redirectTo, skipBrowserRedirect: isNativeAndroid() },
   });
   if (error) throw error;
   if (!data.url) throw new Error('O Supabase não retornou a URL de autenticação Google.');
