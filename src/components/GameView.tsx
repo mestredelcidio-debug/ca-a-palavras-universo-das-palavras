@@ -39,7 +39,6 @@ import { IN_GAME_POWERUPS, InGamePowerup } from '../data/inGamePowerups';
 import { AVATARS } from '../data/themes';
 import { TropicalPartyParticles, TropicalParticle } from './TropicalPartyParticles';
 import { playWordFoundChime, playHintSparkle, playLetterTick } from '../utils/audio';
-import { MatchFooterAd } from './MatchFooterAd';
 import { GameplayRewardAd } from './GameplayRewardAd';
 import { trackMetaAppEvent } from '../services/metaAppEvents';
 
@@ -1270,8 +1269,6 @@ export const GameView: React.FC<GameViewProps> = ({
       {/* Recompensa opcional: vídeo assistido durante a partida */}
       <GameplayRewardAd onReward={onAvatarReward} />
 
-      {/* Banner publicitário exibido somente na tela de partida */}
-      <MatchFooterAd />
 
       {avatarPromptOpen && equippedAvatar && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
