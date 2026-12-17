@@ -64,7 +64,7 @@ export class AdManager {
     try {
       if (!(await this.initialize())) return;
       const adId = TEST_ADS ? TEST_BANNER_ID : PRODUCTION_BANNER_ID;
-      await AdMob.showBanner({ adId, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 0, isTesting: TEST_ADS });
+      await AdMob.showBanner({ adId, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 72, isTesting: TEST_ADS });
     } catch (error) {
       console.error('Erro ao carregar banner AdMob:', error);
     }
