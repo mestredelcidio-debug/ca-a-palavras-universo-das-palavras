@@ -6,6 +6,7 @@ on:
       - main
       - feat/meta-android-app-events
       - migration/firebase-to-supabase
+      - fix/mobile-layout-ads-google-auth
   workflow_dispatch:
 
 permissions:
