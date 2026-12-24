@@ -237,9 +237,109 @@ async function run() {
   assert.ok(!profileSrc.includes('Criar Conta'), 'ProfileModal must not show Create Account button');
   assert.ok(!shopSrc.includes('Google Play'), 'FullShopModal must not reference Google Play real-money purchases');
   assert.ok(!shopSrc.includes("id: 'moedas'"), 'FullShopModal must not include real-money coin packs tab');
+  assert.ok(!shopSrc.includes('isPokiWeb()'), 'FullShopModal must show Super Combos por Vídeo on all platforms');
+
+  // 6. Verify all 6 Super Combos (Phase 1: 5/6/7/8/9/10 videos, Phase 2: 2/2/3/3/3/3 videos)
+  const { VIDEO_REWARD_BUNDLES } = await import('../src/data/shopBundles.ts');
+  const { resolveVideoBundleStep, applyVideoBundleReward } = await import(
+    '../src/utils/videoBundleProgress.ts'
+  );
+  const { AVATARS, THEMES } = await import('../src/data/themes.ts');
+  const { IN_GAME_POWERUPS } = await import('../src/data/inGamePowerups.ts');
+  const validAvatars = new Set(AVATARS.map((a) => a.id));
+  const validThemes = new Set(THEMES.map((t) => t.id));
+  const validItems = new Set(IN_GAME_POWERUPS.map((p) => p.id));
+
+  const expectedTable: Record<string, { first: number; repeat: number }> = {
+    video_bundle_cadete: { first: 5, repeat: 2 },
+    video_bundle_explorer: { first: 6, repeat: 2 },
+    video_bundle_guardian: { first: 7, repeat: 3 },
+    video_bundle_supernova: { first: 8, repeat: 3 },
+    video_bundle_legendary: { first: 9, repeat: 3 },
+    video_bundle_mega: { first: 10, repeat: 3 },
+  };
+
+  assert.equal(VIDEO_REWARD_BUNDLES.length, 6, 'Expected exactly 6 Super Combos');
+  assert.ok(appSrc.includes('isWatchingVideoBundleRef'), 'UniversoGameApp must guard concurrent video bundle claims');
+  assert.ok(appSrc.includes('result.rewarded === true'), 'UniversoGameApp must strictly require rewarded === true');
+
+  for (const bundle of VIDEO_REWARD_BUNDLES) {
+    const expected = expectedTable[bundle.id];
+    assert.ok(expected, `Unexpected combo id: ${bundle.id}`);
+    assert.equal(bundle.firstVideosRequired, expected.first, `${bundle.id} firstVideosRequired mismatch`);
+    assert.equal(bundle.repeatVideosRequired, expected.repeat, `${bundle.id} repeatVideosRequired mismatch`);
+    assert.ok(validAvatars.has(bundle.avatarId), `${bundle.id} avatarId invalid: ${bundle.avatarId}`);
+    assert.ok(validThemes.has(bundle.themeId), `${bundle.id} themeId invalid: ${bundle.themeId}`);
+    assert.ok(bundle.firstCoinsReward > 0 && bundle.repeatCoinsReward > 0, `${bundle.id} coins invalid`);
+    for (const content of [...bundle.firstContents, ...bundle.repeatContents]) {
+      assert.ok(validItems.has(content.itemId), `${bundle.id} itemId invalid: ${content.itemId}`);
+      assert.ok(content.quantity > 0, `${bundle.id} quantity invalid for ${content.itemId}`);
+    }
+
+    // Simulate Phase 1 step-by-step
+    let entry: { videos: number; initialClaimed: boolean } | undefined;
+    let simProfile = {
+      coins: 0,
+      ownedShopItems: {} as Record<string, number>,
+      unlockedAvatars: ['capivara'],
+      unlockedThemes: ['cosmos'],
+    };
+
+    for (let i = 1; i < expected.first; i++) {
+      const step = resolveVideoBundleStep(bundle, entry);
+      assert.equal(step.completed, false, `${bundle.id} must not complete early at video ${i}`);
+      assert.equal(step.nextEntry.videos, i);
+      assert.equal(step.nextEntry.initialClaimed, false);
+      simProfile = applyVideoBundleReward(simProfile, step);
+      entry = step.nextEntry;
+    }
+
+    const firstComplete = resolveVideoBundleStep(bundle, entry);
+    assert.equal(firstComplete.completed, true);
+    assert.equal(firstComplete.isInitialReward, true);
+    assert.equal(firstComplete.nextEntry.videos, 0);
+    assert.equal(firstComplete.nextEntry.initialClaimed, true);
+    assert.equal(firstComplete.unlockAvatarId, bundle.avatarId);
+    assert.equal(firstComplete.unlockThemeId, bundle.themeId);
+    simProfile = applyVideoBundleReward(simProfile, firstComplete);
+    entry = firstComplete.nextEntry;
+
+    assert.equal(simProfile.coins, bundle.firstCoinsReward);
+    assert.equal(simProfile.unlockedAvatars.filter((id) => id === bundle.avatarId).length, 1);
+    assert.equal(simProfile.unlockedThemes.filter((id) => id === bundle.themeId).length, 1);
+
+    // Simulate 2 full repeat cycles (indefinitely repeatable, no avatar/theme duplication)
+    const avatarsAfterFirst = [...simProfile.unlockedAvatars];
+    const themesAfterFirst = [...simProfile.unlockedThemes];
+    let expectedCoins = bundle.firstCoinsReward;
+    for (let cycle = 1; cycle <= 2; cycle++) {
+      for (let i = 1; i < expected.repeat; i++) {
+        const step = resolveVideoBundleStep(bundle, entry);
+        assert.equal(step.completed, false, `${bundle.id} repeat cycle ${cycle} must not complete early at ${i}`);
+        assert.equal(step.isInitialReward, false);
+        assert.equal(step.unlockAvatarId, undefined);
+        assert.equal(step.unlockThemeId, undefined);
+        entry = step.nextEntry;
+      }
+      const repeatComplete = resolveVideoBundleStep(bundle, entry);
+      assert.equal(repeatComplete.completed, true);
+      assert.equal(repeatComplete.isInitialReward, false);
+      assert.equal(repeatComplete.unlockAvatarId, undefined);
+      assert.equal(repeatComplete.unlockThemeId, undefined);
+      assert.equal(repeatComplete.coinsReward, bundle.repeatCoinsReward);
+      assert.equal(repeatComplete.nextEntry.videos, 0);
+      assert.equal(repeatComplete.nextEntry.initialClaimed, true);
+      simProfile = applyVideoBundleReward(simProfile, repeatComplete);
+      entry = repeatComplete.nextEntry;
+      expectedCoins += bundle.repeatCoinsReward;
+      assert.equal(simProfile.coins, expectedCoins);
+      assert.deepEqual(simProfile.unlockedAvatars, avatarsAfterFirst);
+      assert.deepEqual(simProfile.unlockedThemes, themesAfterFirst);
+    }
+  }
 
   console.log(
-    'POKI COMPATIBILITY OK: SDK v2 lifecycle, pause/resume audio order, cooldown, mutex, rewardedBreak confirmation, adblock safety, dist-poki assets/HTML isolation, in-game coins-only shop, and no account login UI.'
+    'POKI COMPATIBILITY OK: SDK v2 lifecycle, pause/resume audio order, mutex, rewardedBreak confirmation, adblock safety, dist-poki isolation, 6 Super Combos (5/6/7/8/9/10 -> 2/2/3/3/3/3) state transitions verified, and no account login UI.'
   );
 }
 

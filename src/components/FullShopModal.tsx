@@ -14,14 +14,14 @@ import {
   Rocket,
   Gift,
   ShoppingBag,
-  Play,
 } from 'lucide-react';
 import { IN_GAME_POWERUPS } from '../data/inGamePowerups';
 import { GAME_MODES } from '../data/gameModes';
 import { THEMES, AVATARS } from '../data/themes';
 import { SHOP_BUNDLES, VIDEO_REWARD_BUNDLES } from '../data/shopBundles';
-import { isPokiWeb } from '../utils/platform';
 import { ShopItemArtwork, SHOP_COSMIC_HERO_IMAGE } from './ShopItemArtwork';
+import { VideoRewardBundleCard } from './VideoRewardBundleCard';
+import type { VideoBundleProgress, VideoBundleWatchResult } from '../utils/videoBundleProgress';
 
 type ShopCategory = 'destaques' | 'itens' | 'avatares' | 'temas' | 'combos';
 type PurchaseCategory = 'powerup' | 'mode' | 'theme' | 'avatar' | 'bundle';
@@ -44,7 +44,8 @@ interface FullShopModalProps {
   currentAvatar: string;
   onPurchase: (item: ShopPurchase) => void;
   onEquip: (category: 'theme' | 'avatar', id: string) => void;
-  onWatchVideoBundle: (bundleId: string, completesBundle: boolean, isInitialReward: boolean) => Promise<boolean>;
+  videoBundleProgress: VideoBundleProgress;
+  onWatchVideoBundle: (bundleId: string) => Promise<VideoBundleWatchResult>;
 }
 
 const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
@@ -56,20 +57,6 @@ const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
 ];
 
 const money = (value: number) => value.toLocaleString('pt-BR');
-const VIDEO_BUNDLE_PROGRESS_KEY = 'universo_palavras_video_bundle_progress_v1';
-type VideoBundleProgress = Record<string, { videos: number; initialClaimed: boolean }>;
-function loadVideoBundleProgress(): VideoBundleProgress {
-  try {
-    if (typeof window === 'undefined') return {};
-    const parsed = JSON.parse(window.localStorage.getItem(VIDEO_BUNDLE_PROGRESS_KEY) || '{}');
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return Object.fromEntries(Object.entries(parsed).filter(([, value]) => value && typeof value === 'object' && Number.isFinite((value as any).videos) && (value as any).videos >= 0).map(([key, value]) => [key, { videos: Math.max(0, (value as any).videos), initialClaimed: Boolean((value as any).initialClaimed) }])) as VideoBundleProgress;
-  } catch { return {}; }
-}
-function saveVideoBundleProgress(progress: VideoBundleProgress): void {
-  try { if (typeof window !== 'undefined') window.localStorage.setItem(VIDEO_BUNDLE_PROGRESS_KEY, JSON.stringify(progress)); }
-  catch { /* Progress remains available for the current session if storage is blocked. */ }
-}
 
 export const FullShopModal: React.FC<FullShopModalProps> = ({
   isOpen,
@@ -82,12 +69,12 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   currentAvatar,
   onPurchase,
   onEquip,
+  videoBundleProgress,
   onWatchVideoBundle,
 }) => {
   const [category, setCategory] = useState<ShopCategory>('destaques');
   const [claimingVideoBundle, setClaimingVideoBundle] = useState<string | null>(null);
   const [bundleFeedback, setBundleFeedback] = useState('');
-  const [videoBundleProgress, setVideoBundleProgress] = useState<VideoBundleProgress>(loadVideoBundleProgress);
 
   if (!isOpen) return null;
 
@@ -209,28 +196,18 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
 
   const handleWatchVideoBundle = async (bundleId: string) => {
     if (claimingVideoBundle) return;
-    const bundle = VIDEO_REWARD_BUNDLES.find((entry) => entry.id === bundleId);
-    if (!bundle) return;
-    const current = videoBundleProgress[bundleId] || { videos: 0, initialClaimed: false };
-    const required = current.initialClaimed ? bundle.repeatVideosRequired : bundle.firstVideosRequired;
-    const nextProgress = current.videos + 1;
-    const completesBundle = nextProgress >= required;
-    const isInitialReward = !current.initialClaimed;
-    setClaimingVideoBundle(bundleId); setBundleFeedback('');
+    setClaimingVideoBundle(bundleId);
+    setBundleFeedback('');
     try {
-      const rewarded = await onWatchVideoBundle(bundleId, completesBundle, isInitialReward);
-      if (!rewarded) { setBundleFeedback('O vídeo não foi concluído ou não está disponível. Seu progresso foi mantido e nenhuma recompensa foi entregue.'); return; }
-      const nextState = { ...videoBundleProgress };
-      if (completesBundle) {
-        nextState[bundleId] = { videos: 0, initialClaimed: true };
-        setBundleFeedback(isInitialReward ? `Prêmio inicial desbloqueado! ${bundle.avatarName}, tema ${bundle.themeName}, moedas e equipamentos foram adicionados. A próxima recompensa exige ${bundle.repeatVideosRequired} vídeos.` : `Recompensa recorrente recebida! +${bundle.repeatCoinsReward} moedas e equipamentos adicionados. Repita após ${bundle.repeatVideosRequired} vídeos.`);
-      } else {
-        nextState[bundleId] = { videos: nextProgress, initialClaimed: current.initialClaimed };
-        setBundleFeedback(`Vídeo confirmado! Progresso: ${nextProgress}/${required}. Seu avanço foi salvo.`);
-      }
-      setVideoBundleProgress(nextState); saveVideoBundleProgress(nextState);
-    } catch { setBundleFeedback('Não foi possível confirmar o vídeo. Seu progresso foi mantido e nenhuma recompensa foi entregue.'); }
-    finally { setClaimingVideoBundle(null); }
+      const result = await onWatchVideoBundle(bundleId);
+      setBundleFeedback(result.message);
+    } catch {
+      setBundleFeedback(
+        'Não foi possível confirmar o vídeo. Seu progresso foi mantido e nenhuma recompensa foi entregue.'
+      );
+    } finally {
+      setClaimingVideoBundle(null);
+    }
   };
 
   const renderItem = (item: any) => {
@@ -485,62 +462,37 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                   </div>
                 </section>
 
-                {isPokiWeb() && (
-                  <section className="border-t border-cyan-300/15 pt-5">
-                    <div className="mb-3">
-                      <span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-2.5 py-1 text-[9px] font-black tracking-wider text-cyan-200">RECOMPENSAS OPCIONAIS</span>
-                      <h4 className="mt-2 text-sm font-black uppercase tracking-wider text-cyan-100">Super combos por vídeo</h4>
-                      <p className="text-[10px] text-indigo-100/60">Na primeira sequência, cada combo libera personagem, tema, moedas e equipamentos. Depois, o mesmo combo pode ser repetido: bastam 2 ou 3 vídeos para receber mais moedas e itens.</p>
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                      {VIDEO_REWARD_BUNDLES.map((bundle) => (
-                        <article key={bundle.id} className="rounded-2xl border border-cyan-300/25 bg-gradient-to-b from-indigo-950/90 via-slate-950 to-[#080b20] p-4 shadow-lg">
-                          <div className="mb-2 flex items-center justify-between gap-2">
-                            <span className="rounded-full border border-cyan-300/25 bg-cyan-300/10 px-2 py-1 text-[9px] font-black text-cyan-200">{bundle.highlight}</span>
-                            <Sparkles className="text-fuchsia-300" size={20} />
-                          </div>
-                          <h5 className="text-sm font-black text-white">{bundle.name}</h5>
-                          <p className="mt-1 min-h-8 text-[11px] text-indigo-100/70">{bundle.description}</p>
-                          <div className="my-2 rounded-xl border border-fuchsia-300/20 bg-fuchsia-300/10 px-3 py-2 text-[10px] text-fuchsia-100"><b>Prêmio inicial:</b> {bundle.avatarName} + {bundle.themeName} + {money(bundle.firstCoinsReward)} moedas + equipamentos.</div><div className="mb-2 rounded-xl border border-cyan-300/20 bg-cyan-300/10 px-3 py-2 text-[10px] text-cyan-100"><b>Depois:</b> a cada {bundle.repeatVideosRequired} vídeos, mais {money(bundle.repeatCoinsReward)} moedas e equipamentos. Personagem e tema são desbloqueados uma única vez.</div>
-                          <ul className="my-3 space-y-1">
-                            {(videoBundleProgress[bundle.id]?.initialClaimed ? bundle.repeatContents : bundle.firstContents).map((content) => (
-                              <li key={content.itemId} className="text-[10px] text-cyan-100/80">• {content.label}</li>
-                            ))}
-                          </ul>
-                          <div className="mb-3">
-                            <div className="mb-1 flex items-center justify-between text-[10px] font-bold text-cyan-100/80">
-                              <span>Progresso desta sequência</span>
-                              <span>{videoBundleProgress[bundle.id]?.videos || 0}/{videoBundleProgress[bundle.id]?.initialClaimed ? bundle.repeatVideosRequired : bundle.firstVideosRequired} vídeos</span>
-                            </div>
-                            <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                              <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 transition-all" style={{ width: `${Math.min(100, ((videoBundleProgress[bundle.id]?.videos || 0) / (videoBundleProgress[bundle.id]?.initialClaimed ? bundle.repeatVideosRequired : bundle.firstVideosRequired)) * 100)}%` }} />
-                            </div>
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={onClose}
-                              disabled={Boolean(claimingVideoBundle)}
-                              className="flex-1 rounded-xl border border-white/20 bg-white/10 px-2 py-2.5 text-[10px] font-black text-white disabled:opacity-40"
-                            >
-                              DEPOIS
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleWatchVideoBundle(bundle.id)}
-                              disabled={Boolean(claimingVideoBundle)}
-                              className="flex-1 rounded-xl border border-cyan-200/40 bg-gradient-to-r from-cyan-700 to-indigo-700 px-2 py-2.5 text-[10px] font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              <Play size={12} className="mr-1 inline fill-current" />
-                              {claimingVideoBundle === bundle.id ? 'AGUARDE...' : `ASSISTIR VÍDEO ${(videoBundleProgress[bundle.id]?.videos || 0) + 1}/${videoBundleProgress[bundle.id]?.initialClaimed ? bundle.repeatVideosRequired : bundle.firstVideosRequired}`}
-                            </button>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </section>
+                <section className="border-t border-cyan-300/15 pt-5">
+                  <div className="mb-3">
+                    <span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-2.5 py-1 text-[9px] font-black tracking-wider text-cyan-200">
+                      TODOS OS COMBOS · 5 A 10 VÍDEOS → 2 A 3 VÍDEOS
+                    </span>
+                    <h4 className="mt-2 text-sm font-black uppercase tracking-wider text-cyan-100">
+                      Super combos por vídeo
+                    </h4>
+                    <p className="text-[10px] text-indigo-100/70">
+                      Na primeira vez, conclua a sequência inicial (5 a 10 vídeos, conforme o combo) para ganhar personagem, tema, moedas e itens. Depois do resgate, o combo continua disponível exigindo apenas 2 ou 3 vídeos com moedas e itens do jogo.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {VIDEO_REWARD_BUNDLES.map((bundle) => (
+                      <VideoRewardBundleCard
+                        key={bundle.id}
+                        bundle={bundle}
+                        progress={videoBundleProgress[bundle.id]}
+                        isBusy={Boolean(claimingVideoBundle)}
+                        isActiveBundle={claimingVideoBundle === bundle.id}
+                        onWatch={(id) => void handleWatchVideoBundle(id)}
+                        onDismiss={onClose}
+                      />
+                    ))}
+                  </div>
+                </section>
+                {bundleFeedback && (
+                  <p role="status" className="rounded-xl border border-cyan-300/20 bg-cyan-950/40 p-3 text-xs font-semibold text-cyan-100">
+                    {bundleFeedback}
+                  </p>
                 )}
-                {bundleFeedback && <p role="status" className="rounded-xl border border-cyan-300/20 bg-cyan-950/40 p-3 text-xs font-semibold text-cyan-100">{bundleFeedback}</p>}
               </div>
             )}
           </main>

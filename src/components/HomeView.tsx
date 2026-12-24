@@ -407,14 +407,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="text-left min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="px-1.5 py-0.5 rounded bg-slate-950/80 text-amber-300 text-[9px] font-black uppercase tracking-wider">
-                      5 Caixas Grátis
+                      Super Combos
                     </span>
                     <span className="text-[10px] font-bold text-white drop-shadow">
-                      Assista & Ganhe
+                      5-10 vídeos · depois 2-3
                     </span>
                   </div>
                   <h4 className="font-display font-black text-xs sm:text-sm text-slate-950 truncate drop-shadow-sm">
-                    Recompensas Crescentes de Moedas!
+                    Personagem, Tema, Moedas e Itens!
                   </h4>
                 </div>
               </div>

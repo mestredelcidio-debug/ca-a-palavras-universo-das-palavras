@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import confetti from 'canvas-confetti';
 import { HomeView } from '../../components/HomeView';
 import { GameView } from '../../components/GameView';
 import { ChaptersView } from '../../components/ChaptersView';
@@ -26,6 +27,14 @@ import {
   saveUserProfile,
   touchProfileTimestamp,
 } from '../../utils/storage';
+import {
+  VideoBundleProgress,
+  VideoBundleWatchResult,
+  applyVideoBundleReward,
+  loadVideoBundleProgress,
+  resolveVideoBundleStep,
+  saveVideoBundleProgress,
+} from '../../utils/videoBundleProgress';
 import { generatePuzzle } from '../../utils/puzzleGenerator';
 import { playVictoryFanfare, playHintSparkle } from '../../utils/audio';
 import { Mission, advanceMissionTier, generateChapterMissions } from '../../data/missions';
@@ -54,6 +63,15 @@ export const UniversoGameApp: React.FC = () => {
     loadSavedChapterMissionsMap()
   );
   const [claimedChapters, setClaimedChapters] = useState<number[]>(() => loadClaimedChapters());
+  const [videoBundleProgress, setVideoBundleProgress] = useState<VideoBundleProgress>(() =>
+    loadVideoBundleProgress()
+  );
+  const videoBundleProgressRef = useRef<VideoBundleProgress>(videoBundleProgress);
+  const isWatchingVideoBundleRef = useRef<boolean>(false);
+  useEffect(() => {
+    videoBundleProgressRef.current = videoBundleProgress;
+    saveVideoBundleProgress(videoBundleProgress);
+  }, [videoBundleProgress]);
 
   // Navigation tab: 'home' | 'game' | 'chapters' | 'shop'
   const [currentTab, setCurrentTab] = useState<'home' | 'game' | 'chapters' | 'shop'>('home');
@@ -150,26 +168,102 @@ export const UniversoGameApp: React.FC = () => {
     setShowFullShop(false);
   };
 
-  const handleWatchVideoBundle = async (bundleId: string, completesBundle: boolean, isInitialReward: boolean): Promise<boolean> => {
-    if (!pokiEnabled) return false;
-    const bundle = VIDEO_REWARD_BUNDLES.find((entry) => entry.id === bundleId);
-    if (!bundle) return false;
-    const result = await pokiService.rewardedBreak();
-    if (result.rewarded !== true) return false;
-    if (completesBundle) {
-      const contents = isInitialReward ? bundle.firstContents : bundle.repeatContents;
-      const coinsReward = isInitialReward ? bundle.firstCoinsReward : bundle.repeatCoinsReward;
-      setProfile((prev) => {
-        const inventory = { ...(prev.ownedShopItems || {}) };
-        contents.forEach((content) => { inventory[content.itemId] = (inventory[content.itemId] || 0) + content.quantity; });
-        return touchProfileTimestamp({
-          ...prev, coins: prev.coins + coinsReward, ownedShopItems: inventory,
-          unlockedAvatars: isInitialReward && !prev.unlockedAvatars.includes(bundle.avatarId) ? [...prev.unlockedAvatars, bundle.avatarId] : prev.unlockedAvatars,
-          unlockedThemes: isInitialReward && !prev.unlockedThemes.includes(bundle.themeId) ? [...prev.unlockedThemes, bundle.themeId] : prev.unlockedThemes,
-        });
-      });
+  const handleWatchVideoBundle = async (bundleId: string): Promise<VideoBundleWatchResult> => {
+    // Synchronous mutex prevents duplicate rewards from rapid clicks or concurrent calls.
+    if (isWatchingVideoBundleRef.current) {
+      return {
+        rewarded: false,
+        busy: true,
+        message: 'Já existe um vídeo em andamento. Aguarde a conclusão antes de tentar novamente.',
+      };
     }
-    return true;
+
+    const bundle = VIDEO_REWARD_BUNDLES.find((entry) => entry.id === bundleId);
+    if (!bundle) {
+      return { rewarded: false, message: 'Combo não encontrado. Tente novamente.' };
+    }
+
+    const adManager = AdManager.getInstance();
+    if (!pokiEnabled && !adManager.isRewardedAvailable()) {
+      return {
+        rewarded: false,
+        message:
+          'Anúncio recompensado indisponível nesta versão. Seu progresso foi mantido e nenhuma recompensa foi entregue.',
+      };
+    }
+
+    isWatchingVideoBundleRef.current = true;
+    try {
+      let rewarded = false;
+      let unavailable = false;
+      try {
+        const result = pokiEnabled
+          ? await pokiService.rewardedBreak()
+          : await adManager.showRewarded('rewarded_coins');
+        rewarded = result.rewarded === true;
+        if (pokiEnabled && 'available' in result && !result.available) {
+          unavailable = true;
+        }
+      } catch {
+        return {
+          rewarded: false,
+          message:
+            'Não foi possível carregar o vídeo agora. Seu progresso foi mantido e nenhuma recompensa foi entregue.',
+        };
+      }
+
+      if (!rewarded) {
+        return {
+          rewarded: false,
+          message: unavailable
+            ? 'Anúncio indisponível no momento (verifique bloqueadores de anúncio). Seu progresso foi mantido.'
+            : 'O vídeo não foi concluído ou não está disponível. Seu progresso foi mantido e nenhuma recompensa foi entregue.',
+        };
+      }
+
+      const step = resolveVideoBundleStep(bundle, videoBundleProgressRef.current[bundleId]);
+
+      const updated: VideoBundleProgress = {
+        ...videoBundleProgressRef.current,
+        [bundleId]: step.nextEntry,
+      };
+      videoBundleProgressRef.current = updated;
+      setVideoBundleProgress(updated);
+      saveVideoBundleProgress(updated);
+
+      if (step.completed) {
+        setProfile((prev) => touchProfileTimestamp(applyVideoBundleReward(prev, step)));
+
+        playVictoryFanfare(settings.soundEnabled, settings.sfxVolume);
+        try {
+          confetti({ particleCount: 90, spread: 75, origin: { y: 0.65 } });
+        } catch {
+          // Confetti is decorative only.
+        }
+
+        return {
+          rewarded: true,
+          completed: true,
+          isInitialReward: step.isInitialReward,
+          nextVideos: step.nextVideos,
+          required: step.required,
+          message: step.isInitialReward
+            ? `Super Combo desbloqueado! Você ganhou ${bundle.avatarName}, tema ${bundle.themeName}, +${step.coinsReward} moedas e itens. Este combo foi atualizado: agora bastam ${bundle.repeatVideosRequired} vídeos para ganhar mais moedas e itens!`
+            : `Combo atualizado resgatado! +${step.coinsReward} moedas e itens adicionados. Repita em ${bundle.repeatVideosRequired} vídeos!`,
+        };
+      }
+
+      return {
+        rewarded: true,
+        completed: false,
+        isInitialReward: step.isInitialReward,
+        nextVideos: step.nextVideos,
+        required: step.required,
+        message: `Vídeo confirmado! Progresso: ${step.nextVideos}/${step.required}. Seu avanço foi salvo.`,
+      };
+    } finally {
+      isWatchingVideoBundleRef.current = false;
+    }
   };
 
   const [victoryStats, setVictoryStats] = useState({
@@ -737,11 +831,13 @@ export const UniversoGameApp: React.FC = () => {
         }}
       />
 
-      {/* MODAL 6: CAIXAS DE RECOMPENSA */}
+      {/* MODAL 6: SUPER COMBOS POR VÍDEO & RECOMPENSAS */}
       <RewardBoxesModal
         isOpen={showRewardBoxes}
         onClose={() => setShowRewardBoxes(false)}
         onClaimCoins={handleClaimRewardCoins}
+        videoBundleProgress={videoBundleProgress}
+        onWatchVideoBundle={handleWatchVideoBundle}
       />
 
       {/* MODAL 7: LOJA DE MOEDAS DO JOGO */}
@@ -789,6 +885,7 @@ export const UniversoGameApp: React.FC = () => {
             return touchProfileTimestamp(next);
           });
         }}
+        videoBundleProgress={videoBundleProgress}
         onWatchVideoBundle={handleWatchVideoBundle}
         onEquip={(category, id) =>
           setProfile((prev) =>
