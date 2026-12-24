@@ -302,6 +302,6 @@ export const ACHIEVEMENTS: AchievementItem[] = [
   }
 ];
 
-// Itens reservados aos pacotes pagos. Não podem ser desbloqueados com moedas do jogo.
+// Itens especiais. Na versão Poki, todos são desbloqueados com moedas conquistadas jogando.
 export const PREMIUM_THEME_IDS: string[] = ['buraco-negro', 'cristal-prisma', 'lua-sangue', 'jardim-alienigena', 'cidade-futurista'];
 export const PREMIUM_AVATAR_IDS: string[] = ['mago_cosmico', 'cavaleira_estelar', 'comandante_estelar', 'cientista_quantica', 'assassino_vazio', 'androide_cristal', 'druida_nebular', 'rei_celestial', 'guerreiro_fenix', 'tita_runas', 'cavaleiro_vazio'];
