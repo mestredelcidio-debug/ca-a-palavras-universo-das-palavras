@@ -39,7 +39,7 @@ import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
 import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
-import { initPokiSdk, pokiGameLoadingFinished, pokiGameplayStart, pokiGameplayStop, pokiCommercialBreak } from '../../services/pokiSdk';
+import { initPokiSdk, pokiGameLoadingFinished, pokiGameplayStart, pokiGameplayStop, pokiCommercialBreak, pokiResumeGameplay } from '../../services/pokiSdk';
 import { logoutAccount, subscribeAuthState, type AppAuthUser } from '../../services/authService';
 import {
   loadCloudPlayerState,
@@ -94,7 +94,7 @@ export const UniversoGameApp: React.FC = () => {
   const handlePokiGameplayInput = () => {
     if (POKI_BUILD && currentTab === 'game' && !pokiGameplayInputStartedRef.current) {
       pokiGameplayInputStartedRef.current = true;
-      pokiGameplayStart();
+      void pokiResumeGameplay();
     }
   };
   const [activeLevel, setActiveLevel] = useState<number>(profile.currentLevel || 1);
@@ -128,6 +128,55 @@ export const UniversoGameApp: React.FC = () => {
   const [showFullShop, setShowFullShop] = useState<boolean>(false);
   const [showBackgroundSelector, setShowBackgroundSelector] = useState<boolean>(false);
   const [newChapterRewardModal, setNewChapterRewardModal] = useState<ChapterData | null>(null);
+
+  useEffect(() => {
+    const hasBlockingOverlay =
+      showProfile || showSettings || showDaily || showMissions || showGameModesModal ||
+      showVictory || showRewardBoxes || showFullShop || showBackgroundSelector ||
+      Boolean(newChapterRewardModal);
+
+    if (currentTab !== 'game' || hasBlockingOverlay) {
+      pokiGameplayStop();
+      pokiGameplayInputStartedRef.current = false;
+    }
+  }, [
+    currentTab, showProfile, showSettings, showDaily, showMissions, showGameModesModal,
+    showVictory, showRewardBoxes, showFullShop, showBackgroundSelector, newChapterRewardModal,
+  ]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        pokiGameplayStop();
+        pokiGameplayInputStartedRef.current = false;
+      }
+    };
+    const onBlur = () => {
+      pokiGameplayStop();
+      pokiGameplayInputStartedRef.current = false;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && /INPUT|TEXTAREA|SELECT/.test(target.tagName)) return;
+      if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) {
+        event.preventDefault();
+      }
+    };
+    const onWheel = (event: WheelEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest?.('.overflow-y-auto, .overflow-auto')) event.preventDefault();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('blur', onBlur);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('wheel', onWheel);
+    };
+  }, []);
 
   // Track latest full state in refs for async sync & pending purchase callbacks
   const latestStateRef = useRef<FullPlayerState>({
@@ -1009,8 +1058,9 @@ export const UniversoGameApp: React.FC = () => {
         isFinalLevel={victoryStats.level >= MAX_CAMPAIGN_LEVEL}
         language={settings.language}
         onNextLevel={handleNextLevelFromVictory}
-        onReplay={() => {
+        onReplay={async () => {
           setShowVictory(false);
+          if (POKI_BUILD) await pokiCommercialBreak();
           handlePlayLevel(activeLevel);
         }}
       />
