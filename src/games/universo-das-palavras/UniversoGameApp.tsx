@@ -333,21 +333,17 @@ export const UniversoGameApp: React.FC = () => {
       handlePlayLevel(activeLevel + 1);
     };
     if (pokiEnabled) {
-      void pokiService.commercialBreak().finally(goNext);
+      void pokiService.commercialBreak({ resumeGameplay: true }).finally(goNext);
     } else {
       goNext();
     }
   };
 
   const handleGoHomeFromGame = useCallback(() => {
+    // Returning to the main menu is navigation, not a commercial-break placement.
     pokiService.gameplayStop();
-    const navigateHome = () => setCurrentTab('home');
-    if (pokiEnabled) {
-      void pokiService.commercialBreak().finally(navigateHome);
-    } else {
-      navigateHome();
-    }
-  }, [pokiEnabled]);
+    setCurrentTab('home');
+  }, []);
 
   const anyModalBlockingGameplay =
     showProfile ||
@@ -712,7 +708,7 @@ export const UniversoGameApp: React.FC = () => {
         onReplay={() => {
           setShowVictory(false);
           if (pokiEnabled) {
-            void pokiService.commercialBreak().finally(() => handlePlayLevel(activeLevel));
+            void pokiService.commercialBreak({ resumeGameplay: true }).finally(() => handlePlayLevel(activeLevel));
           } else {
             handlePlayLevel(activeLevel);
           }
