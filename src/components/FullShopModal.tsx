@@ -322,6 +322,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
         ? unlockedAvatars.includes(item.id)
         : (ownedItems[purchaseId] || 0) > 0;
     const premiumOnly = !pokiMode && item.premiumOnly === true;
+    const displayTag = pokiMode ? String(item.tag || '').replace('PREMIUM', 'ESPECIAL') : item.tag;
     const playProduct = item.playProduct as ReturnType<typeof getBillingProductForTheme>;
     const liveStoreEntry = playProduct ? storeCatalog[playProduct.productId] : undefined;
     const realPriceLabel =
@@ -352,7 +353,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-wrap items-center gap-1.5">
               <span className="rounded-full border border-amber-300/25 bg-amber-300/10 px-2 py-0.5 text-[9px] font-black tracking-widest text-amber-200">
-                {item.tag}
+                {displayTag}
               </span>
               {alreadyOwned && (
                 <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[9px] font-black text-emerald-300">
@@ -433,7 +434,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
               className="rounded-lg bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 px-4 py-2 text-[10px] font-black text-slate-950 shadow-[0_3px_0_#a34b08] transition hover:brightness-110 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             >
               <ShoppingBag size={12} className="mr-1 inline" />
-              COMPRAR
+              {pokiMode ? 'DESBLOQUEAR' : 'COMPRAR'}
             </button>
           )}
         </div>
