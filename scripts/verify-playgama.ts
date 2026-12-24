@@ -21,6 +21,7 @@ const scanFiles = [
   'package.json',
   'index.html',
   'docs/PLAYGAMA_SETUP.md',
+  '.github/workflows/quality.yml',
 ];
 const collectFiles = (path: string): string[] => {
   if (!existsSync(path)) return [];
