@@ -323,7 +323,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                 Loja Cósmica <span className="text-amber-300">do Jogo</span>
               </h2>
               <p className="text-[10px] font-semibold tracking-wide text-cyan-100/70 sm:text-xs">
-                Compre todos os itens, avatares e temas usando moedas ganhas nas partidas
+                Desbloqueie equipamentos, avatares e temas com moedas ou recompensas opcionais
               </p>
             </div>
           </div>
@@ -367,9 +367,9 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
             })}
             <div className="mt-auto hidden rounded-xl border border-cyan-300/15 bg-cyan-950/30 p-3 md:block">
               <Rocket className="mb-2 text-cyan-300" size={23} />
-              <p className="text-[11px] font-black text-cyan-100">TUDO COM MOEDAS</p>
+              <p className="text-[11px] font-black text-cyan-100">MOEDAS E VÍDEOS</p>
               <p className="mt-1 text-[10px] leading-relaxed text-indigo-100/60">
-                Complete fases, missões e recompensas diárias para juntar moedas e desbloquear tudo sem gastar dinheiro real.
+                Ganhe moedas jogando ou escolha recompensas opcionais assistindo a vídeos.
               </p>
             </div>
           </nav>
@@ -486,7 +486,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => setBundleFeedback('Você pode continuar usando a loja sem assistir a um anúncio.')}
+                              onClick={onClose}
                               disabled={Boolean(claimingVideoBundle)}
                               className="flex-1 rounded-xl border border-white/20 bg-white/10 px-2 py-2.5 text-[10px] font-black text-white disabled:opacity-40"
                             >
@@ -515,7 +515,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
 
         <footer className="relative flex items-center justify-between border-t border-cyan-300/15 bg-black/30 px-4 py-2.5 text-[10px] text-indigo-100/60 sm:px-6">
           <span className="flex items-center gap-1.5">
-            <Sparkles size={13} className="text-fuchsia-300" /> Universo das Palavras · Loja de Moedas
+            <Sparkles size={13} className="text-fuchsia-300" /> Universo das Palavras · Loja Cósmica
           </span>
           <span className="hidden sm:inline">
             Progresso e itens salvos automaticamente neste dispositivo.
