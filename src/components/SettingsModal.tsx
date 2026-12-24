@@ -197,15 +197,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <p>
               Para consultar os termos detalhados e a política de privacidade completa, acesse a página oficial:
             </p>
-            <a
-              href="https://politicadelxus.mestredotrafego.link/"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => openPokiExternalLink('https://politicadelxus.mestredotrafego.link/')}
               className="inline-flex items-center gap-1.5 p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs border border-sky-200 transition-colors shadow-sm w-full justify-center"
             >
               <span>Abrir Política de Privacidade</span>
               <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            </button>
           </div>
         )}
 
@@ -217,12 +216,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <p>
               Precisa de ajuda com alguma fase, tem dúvidas ou sugestões? Entre em contato conosco diretamente pelo e-mail:
             </p>
-            <a
-              href="mailto:Suporte.Delxus@gmail.com"
-              className="p-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-mono text-xs font-bold border border-sky-200 transition-colors shadow-sm block break-all"
-            >
+            <p className="p-2.5 rounded-xl bg-sky-50 text-sky-700 font-mono text-xs font-bold border border-sky-200 shadow-sm break-all">
               Suporte.Delxus@gmail.com
-            </a>
+            </p>
           </div>
         )}
       </div>
