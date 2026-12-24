@@ -39,7 +39,6 @@ import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
 import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
-import { trackMetaAppEvent, trackMetaAppOpen } from '../../services/metaAppEvents';
 import { initPokiSdk, pokiGameLoadingFinished, pokiGameplayStart, pokiGameplayStop, pokiCommercialBreak } from '../../services/pokiSdk';
 import { logoutAccount, subscribeAuthState, type AppAuthUser } from '../../services/authService';
 import {
@@ -61,8 +60,11 @@ export const UniversoGameApp: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>(() => loadUserProfile());
 
   useEffect(() => {
-    trackMetaAppOpen();
-    void initPokiSdk().finally(() => pokiGameLoadingFinished());
+    let mounted = true;
+    void initPokiSdk().finally(() => {
+      if (mounted) requestAnimationFrame(() => pokiGameLoadingFinished());
+    });
+    return () => { mounted = false; };
   }, []);
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [globalMissions, setGlobalMissions] = useState<Mission[]>(() => loadSavedGlobalMissions());
@@ -474,7 +476,10 @@ export const UniversoGameApp: React.FC = () => {
       setPuzzle(newPuzzle);
       setCurrentLevelHintsUsed(0);
       setCurrentTab('game');
-      void trackMetaAppEvent('LevelStart', { level_id: lvl, difficulty: diff });
+      if (POKI_BUILD) {
+        pokiGameplayInputStartedRef.current = true;
+        pokiGameplayStart();
+      }
     },
     [activeSelectedLevel, profile.currentLevel, selectedDifficulty]
   );
@@ -494,7 +499,10 @@ export const UniversoGameApp: React.FC = () => {
       setPuzzle(newPuzzle);
       setCurrentLevelHintsUsed(0);
       setCurrentTab('game');
-      void trackMetaAppEvent('LevelStart', { level_id: lvl, game_mode: mode.id });
+      if (POKI_BUILD) {
+        pokiGameplayInputStartedRef.current = true;
+        pokiGameplayStart();
+      }
     },
     [profile.currentLevel]
   );
@@ -520,7 +528,6 @@ export const UniversoGameApp: React.FC = () => {
         pokiGameplayStop();
         pokiGameplayInputStartedRef.current = false;
       }
-      void trackMetaAppEvent('LevelComplete', { level_id: level, time_seconds: timeSpent });
       const earnedCoins = 3 + Math.floor(Math.random() * 3);
       const earnedStars = timeSpent < 90 ? 3 : timeSpent < 160 ? 2 : 1;
 
