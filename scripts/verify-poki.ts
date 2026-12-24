@@ -161,6 +161,7 @@ async function run() {
     'Poki build must load official Poki SDK v2'
   );
   assert.ok(!pokiHtml.includes('aclib.js'), 'Poki build MUST NOT include third-party Adcash aclib.js');
+  assert.ok(!pokiHtml.includes('fonts.googleapis.com'), 'Poki build must not depend on remote Google Fonts');
   assert.ok(
     pokiHtml.includes('src="./assets/') || pokiHtml.includes("src='./assets/"),
     'Poki build must use relative asset paths (base: "./")'
@@ -212,6 +213,12 @@ async function run() {
 
   // 5. Verify account login, Google Sign-In, and real-money billing UI are disconnected from the app
   const appSrc = readFileSync('src/games/universo-das-palavras/UniversoGameApp.tsx', 'utf8');
+  const pokiServiceSrc = readFileSync('src/services/pokiService.ts', 'utf8');
+  const htmlSource = readFileSync('index.html', 'utf8');
+  assert.ok(!pokiServiceSrc.includes('commercialCooldownMs') && !pokiServiceSrc.includes('35_000'), 'PokiService must not impose an artificial commercial cooldown');
+  assert.ok(!appSrc.includes('commercialBreak().finally(navigateHome)'), 'Returning to the menu must not trigger a commercial ad');
+  assert.ok(!htmlSource.includes('fonts.googleapis.com'), 'Source HTML must not load external Google Fonts');
+  assert.ok(!htmlSource.includes('aclib.js'), 'Source HTML must not load third-party Adcash');
   const profileSrc = readFileSync('src/components/ProfileModal.tsx', 'utf8');
   const shopSrc = readFileSync('src/components/FullShopModal.tsx', 'utf8');
   assert.ok(!appSrc.includes('AuthModal'), 'UniversoGameApp must not render AuthModal');
