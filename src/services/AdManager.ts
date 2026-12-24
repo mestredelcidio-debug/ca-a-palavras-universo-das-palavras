@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { AdMob, AdmobConsentStatus, BannerAdPosition, BannerAdSize } from '@capacitor-community/admob';
-import { isPokiWeb } from '../utils/platform';
+import { isPlaygamaWeb } from '../utils/platform';
 
 // IDs reais cadastrados na conta. A validação inicial usa apenas anúncios de teste do Google.
 const PRODUCTION_BANNER_ID = 'ca-app-pub-4083619170274018/7701456610';
@@ -21,7 +21,7 @@ export class AdManager {
     return AdManager.instance;
   }
   public isRewardedAvailable(): boolean {
-    return !isPokiWeb() && this.isNative && this.hasAdMobPlugin;
+    return !isPlaygamaWeb() && this.isNative && this.hasAdMobPlugin;
   }
   private async initialize(): Promise<boolean> {
     if (!this.isRewardedAvailable()) return false;

@@ -2,7 +2,7 @@ name: Qualidade do Universo das Palavras
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/playgama-bridge-migration]
   pull_request:
     branches: [main]
 
@@ -28,14 +28,14 @@ jobs:
         run: npm run lint
       - name: Gerar versão de produção
         run: npm run build
-      - name: Gerar pacote específico da Poki
-        run: npm run build:poki
-      - name: Validar integração e isolamento da Poki
-        run: npm run test:poki
-      - name: Publicar pacote web da Poki como artefato
+      - name: Gerar versão HTML5 da Playgama
+        run: npm run build:playgama
+      - name: Validar integração Playgama
+        run: npm run test:playgama
+      - name: Publicar pacote web da Playgama como artefato
         uses: actions/upload-artifact@v4
         with:
-          name: universo-das-palavras-poki
-          path: dist-poki/
+          name: universo-das-palavras-playgama
+          path: dist-playgama/
           if-no-files-found: error
           retention-days: 14

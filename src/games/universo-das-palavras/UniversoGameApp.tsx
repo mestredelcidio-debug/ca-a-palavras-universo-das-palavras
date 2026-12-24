@@ -20,6 +20,7 @@ import {
   loadSavedChapterMissionsMap,
   loadSavedGlobalMissions,
   loadUserProfile,
+  normalizeStoredProfile,
   saveChapterMissionsMap,
   saveClaimedChapters,
   saveGameSettings,
@@ -45,8 +46,8 @@ import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES, VIDEO_REWARD_BUNDLES } from '../../data/shopBundles';
 import { trackMetaAppEvent, trackMetaAppOpen } from '../../services/metaAppEvents';
 import { AdManager } from '../../services/AdManager';
-import { isPokiWeb, shouldUseAdMob } from '../../utils/platform';
-import { pokiService } from '../../services/pokiService';
+import { isPlaygamaWeb, shouldUseAdMob } from '../../utils/platform';
+import { playgamaService } from '../../services/playgamaService';
 
 const MAX_CAMPAIGN_LEVEL = 456;
 
@@ -68,6 +69,7 @@ export const UniversoGameApp: React.FC = () => {
   );
   const videoBundleProgressRef = useRef<VideoBundleProgress>(videoBundleProgress);
   const isWatchingVideoBundleRef = useRef<boolean>(false);
+  const playgamaStateLoadedRef = useRef<boolean>(false);
   useEffect(() => {
     videoBundleProgressRef.current = videoBundleProgress;
     saveVideoBundleProgress(videoBundleProgress);
@@ -77,26 +79,26 @@ export const UniversoGameApp: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<'home' | 'game' | 'chapters' | 'shop'>('home');
   const [isAdPaused, setIsAdPaused] = useState<boolean>(false);
   const [isGameViewActive, setIsGameViewActive] = useState<boolean>(true);
-  const pokiEnabled = isPokiWeb();
+  const playgamaEnabled = isPlaygamaWeb();
   const adMobEnabled = shouldUseAdMob();
 
   useEffect(() => {
-    if (!pokiEnabled) return;
-    const unsubscribePause = pokiService.subscribeAdPause((paused) => {
+    if (!playgamaEnabled) return;
+    const unsubscribePause = playgamaService.subscribeAdPause((paused) => {
       setIsAdPaused(paused);
     });
     let cancelled = false;
-    void pokiService.init().finally(() => {
-      if (!cancelled) {
-        pokiService.gameLoadingFinished();
+    void playgamaService.init().then((ready) => {
+      if (!cancelled && ready) {
+        playgamaService.gameLoadingFinished();
       }
     });
     return () => {
       cancelled = true;
       unsubscribePause();
-      pokiService.gameplayStop();
+      playgamaService.gameplayStop();
     };
-  }, [pokiEnabled]);
+  }, [playgamaEnabled]);
 
   useEffect(() => {
     if (!adMobEnabled) return;
@@ -161,6 +163,118 @@ export const UniversoGameApp: React.FC = () => {
     saveClaimedChapters(claimedChapters);
   }, [claimedChapters]);
 
+  // Restore progress from Playgama storage when it is newer than the local profile.
+  useEffect(() => {
+    if (!playgamaEnabled) return;
+    let cancelled = false;
+
+    const syncProgress = async () => {
+      const ready = await playgamaService.init();
+      if (!ready) {
+        playgamaStateLoadedRef.current = true;
+        return;
+      }
+
+      const remote = await playgamaService.loadProgress<{
+        version?: number;
+        savedAt?: string;
+        profile?: UserProfile;
+        settings?: GameSettings;
+        globalMissions?: Mission[];
+        chapterMissionsMap?: Record<number, Mission[]>;
+        claimedChapters?: number[];
+        videoBundleProgress?: VideoBundleProgress;
+      }>();
+
+      if (cancelled) return;
+
+      const hasLocalProgress =
+        profile.currentLevel > 1 ||
+        profile.coins > 0 ||
+        profile.stars > 0 ||
+        Object.keys(profile.completedLevels || {}).length > 0;
+      const localUpdatedAt = Date.parse(profile.clientUpdatedAt || '') || 0;
+      const remoteUpdatedAt = Date.parse(remote?.savedAt || remote?.profile?.clientUpdatedAt || '') || 0;
+      const restoreRemote = Boolean(
+        remote?.profile && (!hasLocalProgress || (localUpdatedAt > 0 && remoteUpdatedAt > localUpdatedAt))
+      );
+
+      if (restoreRemote && remote?.profile) {
+        setProfile(normalizeStoredProfile(remote.profile));
+        if (remote.settings) setSettings({ ...remote.settings, musicEnabled: false });
+        if (Array.isArray(remote.globalMissions)) setGlobalMissions(remote.globalMissions);
+        if (remote.chapterMissionsMap && typeof remote.chapterMissionsMap === 'object') {
+          setChapterMissionsMap(remote.chapterMissionsMap);
+        }
+        if (Array.isArray(remote.claimedChapters)) setClaimedChapters(remote.claimedChapters);
+        if (remote.videoBundleProgress && typeof remote.videoBundleProgress === 'object') {
+          setVideoBundleProgress(remote.videoBundleProgress);
+          videoBundleProgressRef.current = remote.videoBundleProgress;
+        }
+      } else {
+        let hasSavedSettings = false;
+        try {
+          hasSavedSettings = Boolean(localStorage.getItem('caca_palavras_settings_v1'));
+        } catch {
+          // Storage may be restricted; keep the current language.
+        }
+
+        if (!hasSavedSettings && !remote?.settings) {
+          const language = (playgamaService.getLanguage() || '').toLowerCase().slice(0, 2);
+          const supported = ['pt', 'en', 'fr', 'es', 'de', 'it', 'id', 'ru', 'pl', 'tr'];
+          if (supported.includes(language)) {
+            setSettings((current) => ({ ...current, language: language as GameSettings['language'] }));
+          }
+        }
+
+        await playgamaService.saveProgress({
+          version: 1,
+          savedAt: new Date().toISOString(),
+          profile,
+          settings,
+          globalMissions,
+          chapterMissionsMap,
+          claimedChapters,
+          videoBundleProgress,
+        });
+      }
+
+      playgamaStateLoadedRef.current = true;
+    };
+
+    void syncProgress().catch((error) => {
+      console.warn('[Playgama Bridge] Progress sync unavailable:', error);
+      playgamaStateLoadedRef.current = true;
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [playgamaEnabled]);
+
+  // Keep platform progress synchronized while retaining the local save and backup.
+  useEffect(() => {
+    if (!playgamaEnabled || !playgamaStateLoadedRef.current) return;
+    void playgamaService.saveProgress({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      profile,
+      settings,
+      globalMissions,
+      chapterMissionsMap,
+      claimedChapters,
+      videoBundleProgress,
+    });
+  }, [
+    playgamaEnabled,
+    profile,
+    settings,
+    globalMissions,
+    chapterMissionsMap,
+    claimedChapters,
+    videoBundleProgress,
+  ]);
+
   const handleClaimRewardCoins = (amountOrItem: number | string) => {
     const addCoins = typeof amountOrItem === 'number' ? amountOrItem : 100;
     setProfile((p) => touchProfileTimestamp({ ...p, coins: p.coins + addCoins }));
@@ -184,7 +298,7 @@ export const UniversoGameApp: React.FC = () => {
     }
 
     const adManager = AdManager.getInstance();
-    if (!pokiEnabled && !adManager.isRewardedAvailable()) {
+    if (!playgamaEnabled && !adManager.isRewardedAvailable()) {
       return {
         rewarded: false,
         message:
@@ -197,11 +311,11 @@ export const UniversoGameApp: React.FC = () => {
       let rewarded = false;
       let unavailable = false;
       try {
-        const result = pokiEnabled
-          ? await pokiService.rewardedBreak()
+        const result = playgamaEnabled
+          ? await playgamaService.rewardedBreak()
           : await adManager.showRewarded('rewarded_coins');
         rewarded = result.rewarded === true;
-        if (pokiEnabled && 'available' in result && !result.available) {
+        if (playgamaEnabled && 'available' in result && !result.available) {
           unavailable = true;
         }
       } catch {
@@ -448,8 +562,8 @@ export const UniversoGameApp: React.FC = () => {
       }
       handlePlayLevel(activeLevel + 1);
     };
-    if (pokiEnabled) {
-      void pokiService.commercialBreak({ resumeGameplay: true }).finally(goNext);
+    if (playgamaEnabled) {
+      void playgamaService.commercialBreak({ resumeGameplay: true }).finally(goNext);
     } else {
       goNext();
     }
@@ -457,7 +571,7 @@ export const UniversoGameApp: React.FC = () => {
 
   const handleGoHomeFromGame = useCallback(() => {
     // Returning to the main menu is navigation, not a commercial-break placement.
-    pokiService.gameplayStop();
+    playgamaService.gameplayStop();
     setCurrentTab('home');
   }, []);
 
@@ -474,13 +588,37 @@ export const UniversoGameApp: React.FC = () => {
     Boolean(newChapterRewardModal);
 
   useEffect(() => {
-    if (!pokiEnabled) return;
-    if (currentTab === 'game' && !anyModalBlockingGameplay && !isAdPaused && isGameViewActive) {
-      pokiService.gameplayStart();
-    } else {
-      pokiService.gameplayStop();
-    }
-  }, [pokiEnabled, currentTab, anyModalBlockingGameplay, isAdPaused, isGameViewActive]);
+    if (!playgamaEnabled) return;
+    let cancelled = false;
+
+    void playgamaService.init().then((ready) => {
+      if (cancelled || !ready) return;
+      if (currentTab === 'game') playgamaService.showBanner();
+      else playgamaService.hideBanner();
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [playgamaEnabled, currentTab]);
+
+  useEffect(() => {
+    if (!playgamaEnabled) return;
+    let cancelled = false;
+
+    void playgamaService.init().then((ready) => {
+      if (cancelled || !ready) return;
+      if (currentTab === 'game' && !anyModalBlockingGameplay && !isAdPaused && isGameViewActive) {
+        playgamaService.gameplayStart();
+      } else {
+        playgamaService.gameplayStop();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [playgamaEnabled, currentTab, anyModalBlockingGameplay, isAdPaused, isGameViewActive]);
 
   const consumeOwnedShopItem = (itemId: string): boolean => {
     const quantity = profile.ownedShopItems?.[itemId] || 0;
@@ -823,8 +961,8 @@ export const UniversoGameApp: React.FC = () => {
         onNextLevel={handleNextLevelFromVictory}
         onReplay={() => {
           setShowVictory(false);
-          if (pokiEnabled) {
-            void pokiService.commercialBreak({ resumeGameplay: true }).finally(() => handlePlayLevel(activeLevel));
+          if (playgamaEnabled) {
+            void playgamaService.commercialBreak({ resumeGameplay: true }).finally(() => handlePlayLevel(activeLevel));
           } else {
             handlePlayLevel(activeLevel);
           }

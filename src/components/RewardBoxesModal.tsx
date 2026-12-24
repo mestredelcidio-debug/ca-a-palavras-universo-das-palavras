@@ -4,8 +4,8 @@ import confetti from 'canvas-confetti';
 import { REWARD_BOXES, RewardBox } from '../data/rewardBoxes';
 import { VIDEO_REWARD_BUNDLES } from '../data/shopBundles';
 import { AdManager } from '../services/AdManager';
-import { pokiService } from '../services/pokiService';
-import { isPokiWeb } from '../utils/platform';
+import { playgamaService } from '../services/playgamaService';
+import { isPlaygamaWeb } from '../utils/platform';
 import { VideoRewardBundleCard } from './VideoRewardBundleCard';
 import type { VideoBundleProgress, VideoBundleWatchResult } from '../utils/videoBundleProgress';
 
@@ -49,7 +49,7 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({
   const [claimingBundleId, setClaimingBundleId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const adManager = useMemo(() => AdManager.getInstance(), []);
-  const pokiEnabled = isPokiWeb();
+  const playgamaEnabled = isPlaygamaWeb();
   const remaining = Math.max(0, DAILY_AD_LIMIT - claimedBoxes.length);
   const isBusy = loadingBoxId !== null || claimingBundleId !== null;
 
@@ -80,7 +80,7 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({
 
   const handleWatchAd = async (box: RewardBox) => {
     if (isBusy || claimedBoxes.includes(box.id) || remaining <= 0) return;
-    if (!pokiEnabled && !adManager.isRewardedAvailable()) {
+    if (!playgamaEnabled && !adManager.isRewardedAvailable()) {
       setMessage(
         'A integração nativa de anúncios ainda não está instalada nesta versão. Nenhuma moeda será liberada por simulação.'
       );
@@ -89,12 +89,12 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({
     setLoadingBoxId(box.id);
     setMessage('Conectando ao anúncio recompensado...');
     try {
-      const result = pokiEnabled
-        ? await pokiService.rewardedBreak()
+      const result = playgamaEnabled
+        ? await playgamaService.rewardedBreak()
         : await adManager.showRewarded('rewarded_coins');
       if (!result.rewarded) {
         setMessage(
-          pokiEnabled && 'available' in result && !result.available
+          playgamaEnabled && 'available' in result && !result.available
             ? 'Anúncio indisponível no momento (verifique bloqueadores de anúncio).'
             : 'O anúncio não foi concluído ou não havia anúncio disponível. Nenhuma moeda foi adicionada.'
         );
@@ -254,8 +254,8 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({
           </p>
         )}
         <p className="text-[10px] text-slate-400 text-center mt-2">
-          {pokiEnabled
-            ? 'As recompensas só são liberadas quando a Poki confirma que o vídeo foi assistido até o final.'
+          {playgamaEnabled
+            ? 'As recompensas só são liberadas quando o Playgama Bridge confirma que o vídeo foi assistido até o final.'
             : 'As recompensas só são liberadas quando o SDK confirma que o vídeo foi recompensado. A versão web não simula anúncios.'}
         </p>
         <button

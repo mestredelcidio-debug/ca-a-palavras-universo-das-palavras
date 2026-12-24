@@ -3,52 +3,50 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig, type Plugin } from 'vite';
 
-const POKI_SDK_SCRIPT_TAG =
-  '<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>';
+const PLAYGAMA_BRIDGE_SCRIPT =
+  '<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>';
 
-function pokiHtmlTransformPlugin(isPokiBuild: boolean): Plugin {
+function playgamaHtmlTransformPlugin(enabled: boolean): Plugin {
   return {
-    name: 'poki-html-transform',
+    name: 'playgama-bridge-html',
     transformIndexHtml(html) {
-      if (!isPokiBuild) return html;
-      // Poki strictly forbids third-party ad networks (remove Adcash aclib.js).
-      const withoutThirdPartyAds = html.replace(
-        /\s*<script[^>]*id=["']aclib["'][^>]*><\/script>\s*/i,
-        '\n    '
-      );
-      if (withoutThirdPartyAds.includes('game-cdn.poki.com/scripts/v2/poki-sdk.js')) {
-        return withoutThirdPartyAds;
-      }
-      return withoutThirdPartyAds.replace(
-        '</head>',
-        `    ${POKI_SDK_SCRIPT_TAG}\n  </head>`
-      );
+      if (!enabled || html.includes('bridge.playgama.com/v2/stable/playgama-bridge.js')) return html;
+      return html.replace('</head>', `    ${PLAYGAMA_BRIDGE_SCRIPT}\n  </head>`);
     },
   };
 }
 
 export default defineConfig(({ mode }) => {
-  const isPokiBuild = mode === 'poki';
+  const isPlaygamaBuild = mode === 'playgama';
   const isAndroidBuild = mode === 'android';
-  const platformTarget = isPokiBuild ? 'poki' : isAndroidBuild ? 'android' : 'web';
+  const platformTarget = isPlaygamaBuild ? 'playgama' : isAndroidBuild ? 'android' : 'web';
 
   return {
-    base: isPokiBuild ? './' : '/',
-    plugins: [react(), tailwindcss(), pokiHtmlTransformPlugin(isPokiBuild)],
+    base: isPlaygamaBuild ? './' : '/',
+    plugins: [react(), tailwindcss(), playgamaHtmlTransformPlugin(isPlaygamaBuild)],
     define: {
       'import.meta.env.VITE_PLATFORM_TARGET': JSON.stringify(platformTarget),
     },
     build: {
-      outDir: isPokiBuild ? 'dist-poki' : 'dist',
+      outDir: isPlaygamaBuild ? 'dist-playgama' : 'dist',
       emptyOutDir: true,
     },
     resolve: {
-      alias: isPokiBuild
+      alias: isPlaygamaBuild
         ? [
             { find: '@', replacement: path.resolve(import.meta.dirname, '.') },
-            { find: /^\.\/MatchFooterAd$/, replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.poki.tsx') },
-            { find: /^(\.\.\/)+services\/AdManager$/, replacement: path.resolve(import.meta.dirname, 'src/services/AdManager.poki.ts') },
-            { find: /^(\.\.\/)+services\/metaAppEvents$/, replacement: path.resolve(import.meta.dirname, 'src/services/metaAppEvents.poki.ts') },
+            {
+              find: /^\.\/MatchFooterAd$/,
+              replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.playgama.tsx'),
+            },
+            {
+              find: /^(\.\.\/)+services\/AdManager$/,
+              replacement: path.resolve(import.meta.dirname, 'src/services/AdManager.playgama.ts'),
+            },
+            {
+              find: /^(\.\.\/)+services\/metaAppEvents$/,
+              replacement: path.resolve(import.meta.dirname, 'src/services/metaAppEvents.playgama.ts'),
+            },
           ]
         : {
             '@': path.resolve(import.meta.dirname, '.'),
@@ -58,10 +56,7 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       port: 3000,
       allowedHosts: true as const,
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };
