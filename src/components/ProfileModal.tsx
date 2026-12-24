@@ -32,6 +32,7 @@ import {
 
 interface ProfileModalProps {
   isOpen: boolean;
+  hideAccountCard?: boolean;
   onClose: () => void;
   onOpenSettings: () => void;
   onOpenShop: () => void;
@@ -90,6 +91,7 @@ async function compressImageFileToDataUrl(file: File): Promise<string> {
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
   isOpen,
+  hideAccountCard = false,
   onClose,
   onOpenSettings,
   onOpenShop,
@@ -283,6 +285,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         </header>
 
         <div className="relative flex-1 space-y-4 overflow-y-auto p-4 scrollbar-none">
+          {!hideAccountCard && (
+          <>
           {/* Cloud Account & Sync Card */}
           <section className="rounded-2xl border border-indigo-300/30 bg-slate-900/85 p-3.5">
             <div className="flex items-start justify-between gap-2">
@@ -479,6 +483,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
             )}
           </section>
+          </>
+          )}
 
           {/* Active Profile Card */}
           <section className="rounded-2xl border border-cyan-300/25 bg-slate-900/75 p-4">
