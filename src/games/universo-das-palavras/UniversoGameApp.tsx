@@ -4,7 +4,6 @@ import { GameView } from '../../components/GameView';
 import { ChaptersView } from '../../components/ChaptersView';
 import { SettingsModal } from '../../components/SettingsModal';
 import { ProfileModal } from '../../components/ProfileModal';
-import { AuthModal } from '../../components/AuthModal';
 import { DailyHubModal } from '../../components/DailyHubModal';
 import { MissionsModal } from '../../components/MissionsModal';
 import { ChapterRewardModal } from '../../components/ChapterRewardModal';
@@ -78,8 +77,6 @@ export const UniversoGameApp: React.FC = () => {
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline' | 'error'>(
     'idle'
   );
-  const [showAuth, setShowAuth] = useState<boolean>(false);
-  const [authDefaultMode, setAuthDefaultMode] = useState<'login' | 'register'>('login');
 
   // Navigation tab: 'home' | 'game' | 'chapters' | 'shop'
   const [currentTab, setCurrentTab] = useState<'home' | 'game' | 'chapters' | 'shop'>('home');
@@ -911,10 +908,7 @@ export const UniversoGameApp: React.FC = () => {
         onClose={() => setShowProfile(false)}
         onOpenSettings={() => setShowSettings(true)}
         onOpenShop={() => setShowFullShop(true)}
-        onOpenAuth={(mode = 'login') => {
-          setAuthDefaultMode(mode);
-          setShowAuth(true);
-        }}
+        onOpenAuth={() => {}}
         authUser={authUser}
         syncStatus={syncStatus}
         lastSyncedAt={profile.lastSyncedAt}
@@ -964,19 +958,6 @@ export const UniversoGameApp: React.FC = () => {
           )
         }
       />
-
-      {/* MODAL 0.5: AUTHENTICATION (GOOGLE + EMAIL/PASSWORD + RESET + LINKING) */}
-      {!POKI_BUILD && <AuthModal
-        isOpen={showAuth}
-        onClose={() => setShowAuth(false)}
-        defaultMode={authDefaultMode}
-        initialPlayerName={profile.playerName}
-        hasGuestProgress={hasGuestProgress}
-        onAuthenticated={async (user) => {
-          setAuthUser(user);
-          await hydrateUserFromCloud(user);
-        }}
-      />}
 
       {/* MODAL 1: SETTINGS */}
       <SettingsModal
