@@ -33,7 +33,7 @@ import { isGiftAvailableToday } from '../../data/dailyGifts';
 import { GAME_MODES, GameModeDefinition, ConsumableItem } from '../../data/gameModes';
 import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
-import { SHOP_BUNDLES } from '../../data/shopBundles';
+import { SHOP_BUNDLES, VIDEO_REWARD_BUNDLES } from '../../data/shopBundles';
 import { trackMetaAppEvent, trackMetaAppOpen } from '../../services/metaAppEvents';
 import { AdManager } from '../../services/AdManager';
 import { isPokiWeb, shouldUseAdMob } from '../../utils/platform';
@@ -148,6 +148,24 @@ export const UniversoGameApp: React.FC = () => {
     setProfile((p) => touchProfileTimestamp({ ...p, coins: p.coins + addCoins }));
     setShowRewardBoxes(false);
     setShowFullShop(false);
+  };
+
+  const handleWatchVideoBundle = async (bundleId: string): Promise<boolean> => {
+    if (!pokiEnabled) return false;
+    const bundle = VIDEO_REWARD_BUNDLES.find((entry) => entry.id === bundleId);
+    if (!bundle) return false;
+
+    const result = await pokiService.rewardedBreak();
+    if (result.rewarded !== true) return false;
+
+    setProfile((prev) => {
+      const inventory = { ...(prev.ownedShopItems || {}) };
+      bundle.contents.forEach((content) => {
+        inventory[content.itemId] = (inventory[content.itemId] || 0) + content.quantity;
+      });
+      return touchProfileTimestamp({ ...prev, ownedShopItems: inventory });
+    });
+    return true;
   };
 
   const [victoryStats, setVictoryStats] = useState({
@@ -767,6 +785,7 @@ export const UniversoGameApp: React.FC = () => {
             return touchProfileTimestamp(next);
           });
         }}
+        onWatchVideoBundle={handleWatchVideoBundle}
         onEquip={(category, id) =>
           setProfile((prev) =>
             touchProfileTimestamp(
