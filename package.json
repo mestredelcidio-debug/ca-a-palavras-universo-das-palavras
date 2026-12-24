@@ -11,7 +11,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "lint:rules": "echo 'Firestore rules removed; Supabase RLS is managed in Supabase migrations.'",
-    "test:campaign": "tsx scripts/validate-campaign.ts"
+    "test:campaign": "tsx scripts/validate-campaign.ts",
+    "build:poki": "vite build"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",
