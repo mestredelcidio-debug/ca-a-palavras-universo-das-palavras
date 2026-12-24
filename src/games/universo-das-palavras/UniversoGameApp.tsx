@@ -110,13 +110,6 @@ export const UniversoGameApp: React.FC = () => {
     };
   }, [adMobEnabled, currentTab]);
 
-  useEffect(() => {
-    if (!playgamaEnabled) return;
-    if (currentTab === 'game') playgamaService.showBanner();
-    else playgamaService.hideBanner();
-    return () => playgamaService.hideBanner();
-  }, [playgamaEnabled, currentTab]);
-
   const [activeLevel, setActiveLevel] = useState<number>(profile.currentLevel || 1);
   const [gameSessionId, setGameSessionId] = useState<number>(0);
   const [activeSelectedLevel, setActiveSelectedLevel] = useState<number>(profile.currentLevel || 1);
@@ -596,11 +589,24 @@ export const UniversoGameApp: React.FC = () => {
 
   useEffect(() => {
     if (!playgamaEnabled) return;
-    if (currentTab === 'game' && !anyModalBlockingGameplay && !isAdPaused && isGameViewActive) {
-      playgamaService.gameplayStart();
-    } else {
-      playgamaService.gameplayStop();
-    }
+    let cancelled = false;
+
+    void playgamaService.init().then((ready) => {
+      if (cancelled || !ready) return;
+      if (currentTab === 'game' && !anyModalBlockingGameplay && !isAdPaused && isGameViewActive) {
+        playgamaService.gameplayStart();
+      } else {
+        playgamaService.gameplayStop();
+      }
+
+      if (currentTab === 'game') playgamaService.showBanner();
+      else playgamaService.hideBanner();
+    });
+
+    return () => {
+      cancelled = true;
+      playgamaService.hideBanner();
+    };
   }, [playgamaEnabled, currentTab, anyModalBlockingGameplay, isAdPaused, isGameViewActive]);
 
   const consumeOwnedShopItem = (itemId: string): boolean => {
