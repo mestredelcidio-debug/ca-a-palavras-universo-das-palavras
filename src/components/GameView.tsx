@@ -39,9 +39,6 @@ import { IN_GAME_POWERUPS, InGamePowerup } from '../data/inGamePowerups';
 import { AVATARS } from '../data/themes';
 import { TropicalPartyParticles, TropicalParticle } from './TropicalPartyParticles';
 import { playWordFoundChime, playHintSparkle, playLetterTick } from '../utils/audio';
-import { MatchFooterAd } from './MatchFooterAd';
-import { GameplayRewardAd } from './GameplayRewardAd';
-import { trackMetaAppEvent } from '../services/metaAppEvents';
 
 interface GameViewProps {
   levelNumber: number;
@@ -178,14 +175,6 @@ export const GameView: React.FC<GameViewProps> = ({
   // Defeat / Emergency Buy Modal
   const [defeatModalOpen, setDefeatModalOpen] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (defeatModalOpen) {
-      void trackMetaAppEvent('LevelFail', {
-        level_id: levelNumber,
-        game_mode: activeMode?.id ?? 0,
-      });
-    }
-  }, [defeatModalOpen, levelNumber, activeMode?.id]);
   const [defeatReason, setDefeatReason] = useState<string>('');
 
   // Reset when puzzle changes
@@ -1268,10 +1257,8 @@ export const GameView: React.FC<GameViewProps> = ({
       </div>
 
       {/* Recompensa opcional: vídeo assistido durante a partida */}
-      <GameplayRewardAd onReward={onAvatarReward} />
 
       {/* Banner publicitário exibido somente na tela de partida */}
-      <MatchFooterAd />
 
       {avatarPromptOpen && equippedAvatar && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
