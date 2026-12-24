@@ -46,9 +46,9 @@ export default defineConfig(({ mode }) => {
       alias: isPokiBuild
         ? [
             { find: '@', replacement: path.resolve(import.meta.dirname, '.') },
-            { find: /MatchFooterAd$/, replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.poki.tsx') },
-            { find: /AdManager$/, replacement: path.resolve(import.meta.dirname, 'src/services/AdManager.poki.ts') },
-            { find: /metaAppEvents$/, replacement: path.resolve(import.meta.dirname, 'src/services/metaAppEvents.poki.ts') },
+            { find: /^\.\/MatchFooterAd$/, replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.poki.tsx') },
+            { find: /^(\.\.\/)+services\/AdManager$/, replacement: path.resolve(import.meta.dirname, 'src/services/AdManager.poki.ts') },
+            { find: /^(\.\.\/)+services\/metaAppEvents$/, replacement: path.resolve(import.meta.dirname, 'src/services/metaAppEvents.poki.ts') },
           ]
         : {
             '@': path.resolve(import.meta.dirname, '.'),
