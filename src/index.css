@@ -105,7 +105,7 @@
 
 
 /* Poki canvas: full-screen on phones, proportional 16:9 on desktop/tablet. */
-@media (min-width: 768px) {
+@media (min-width: 1200px) and (orientation: landscape) {
   #root > div:first-child {
     width: min(100vw, 177.7778dvh);
     height: min(100dvh, 56.25vw);
