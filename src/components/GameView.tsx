@@ -39,6 +39,7 @@ import { IN_GAME_POWERUPS, InGamePowerup } from '../data/inGamePowerups';
 import { AVATARS } from '../data/themes';
 import { TropicalPartyParticles, TropicalParticle } from './TropicalPartyParticles';
 import { playWordFoundChime, playHintSparkle, playLetterTick } from '../utils/audio';
+import { pokiGameplayStop, pokiResumeGameplay } from '../services/pokiSdk';
 
 interface GameViewProps {
   levelNumber: number;
@@ -174,6 +175,14 @@ export const GameView: React.FC<GameViewProps> = ({
 
   // Defeat / Emergency Buy Modal
   const [defeatModalOpen, setDefeatModalOpen] = useState<boolean>(false);
+  const pokiOverlayStoppedRef = useRef(false);
+
+  useEffect(() => {
+    if (defeatModalOpen || avatarPromptOpen) {
+      pokiGameplayStop();
+      pokiOverlayStoppedRef.current = true;
+    }
+  }, [defeatModalOpen, avatarPromptOpen]);
 
   const [defeatReason, setDefeatReason] = useState<string>('');
 
@@ -805,6 +814,12 @@ export const GameView: React.FC<GameViewProps> = ({
 
   return (
     <div
+      onPointerDownCapture={() => {
+        if (pokiOverlayStoppedRef.current && !defeatModalOpen && !avatarPromptOpen) {
+          pokiOverlayStoppedRef.current = false;
+          void pokiResumeGameplay();
+        }
+      }}
       className={`relative w-full h-full flex flex-col justify-between overflow-x-hidden select-none pb-0 transition-colors ${
         isDamageFlashing ? 'bg-red-950/80' : ''
       }`}
