@@ -12,6 +12,13 @@ export interface PokiSDKApi {
   gameplayStop: () => void;
   commercialBreak: (fn?: () => void) => Promise<void>;
   rewardedBreak: (options?: { size?: 'small' | 'medium' | 'large'; onStart?: () => void }) => Promise<boolean>;
+  displayAd?: (
+    container: HTMLElement,
+    size: string,
+    onCanDestroy?: () => void,
+    onDisplayRendered?: (isEmpty: boolean) => void
+  ) => void;
+  destroyAd?: (container?: HTMLElement) => void;
   customEvent?: (eventNoun: string, eventVerb: string, eventData?: Record<string, unknown>) => void;
 }
 
@@ -160,6 +167,51 @@ export class PokiService {
       this.initPromise = null;
     }
     return ready;
+  }
+
+  /**
+   * Mounts a Poki in-game display ad into a reserved game layout slot.
+   * The SDK decides whether an impression is available; an empty response stays hidden.
+   */
+  public async displayAd(
+    container: HTMLElement,
+    size = '728x90',
+    onRendered?: (hasAd: boolean) => void
+  ): Promise<boolean> {
+    if (!this.isActivePlatform() || !container) return false;
+    const ready = this.initialized || (await this.init());
+    if (!ready) return false;
+
+    const sdk = this.getSdk();
+    if (!sdk || typeof sdk.displayAd !== 'function') return false;
+
+    try {
+      sdk.displayAd(
+        container,
+        size,
+        () => {
+          try {
+            sdk.destroyAd?.(container);
+          } catch {
+            // Ad cleanup must never interrupt gameplay.
+          }
+          onRendered?.(false);
+        },
+        (isEmpty) => onRendered?.(!isEmpty)
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public destroyAd(container?: HTMLElement): void {
+    if (!this.isActivePlatform()) return;
+    try {
+      this.getSdk()?.destroyAd?.(container);
+    } catch {
+      // Ad cleanup must never interrupt gameplay.
+    }
   }
 
   public gameLoadingFinished(): void {
