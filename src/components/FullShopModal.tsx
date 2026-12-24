@@ -223,7 +223,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
     icon: Sparkles,
     category: 'theme' as const,
     detail: PREMIUM_THEME_IDS.includes(item.id)
-      ? 'Permanente via Google Play'
+      ? (pokiMode ? 'Desbloqueio permanente com moedas' : 'Permanente via Google Play')
       : 'Visual do universo',
     tag: PREMIUM_THEME_IDS.includes(item.id) ? 'TEMA PREMIUM' : 'TEMA',
     premiumOnly: PREMIUM_THEME_IDS.includes(item.id),
@@ -239,7 +239,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
     icon: UserRound,
     category: 'avatar' as const,
     detail: PREMIUM_AVATAR_IDS.includes(item.id)
-      ? `Permanente via Google Play · ${item.powerName}`
+      ? `${pokiMode ? 'Desbloqueio permanente' : 'Permanente via Google Play'} · ${item.powerName}`
       : `${item.powerName}: ${item.powerDescription}`,
     tag: PREMIUM_AVATAR_IDS.includes(item.id) ? 'AVATAR PREMIUM' : `${item.rarity} · AVATAR`,
     premiumOnly: PREMIUM_AVATAR_IDS.includes(item.id),
@@ -453,7 +453,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-black uppercase tracking-[.12em] text-white sm:text-2xl">
-                Loja Cósmica <span className="text-amber-300">Premium</span>
+                Loja Cósmica <span className="text-amber-300">{pokiMode ? 'de Moedas' : 'Premium'}</span>
               </h2>
               <p className="text-[10px] font-semibold tracking-wide text-cyan-100/70 sm:text-xs">
                 {pokiMode ? 'Avatares, temas e equipamentos desbloqueados com moedas do jogo' : 'Equipamentos com moedas e ofertas reais verificadas na Google Play'}
@@ -463,8 +463,8 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
 
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-1.5 rounded-full border border-fuchsia-300/40 bg-black/30 px-2.5 py-1.5 text-xs font-black text-fuchsia-200 sm:px-3 sm:text-sm">
-              <Gem size={16} />
-              PREMIUM
+              {pokiMode ? <Coins size={16} /> : <Gem size={16} />}
+              {pokiMode ? 'MOEDAS' : 'PREMIUM'}
             </div>
             <div className="flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-black/30 px-2.5 py-1.5 text-xs font-black text-amber-200 sm:px-3 sm:text-sm">
               <Coins size={16} />
@@ -506,7 +506,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
               <Rocket className="mb-2 text-cyan-300" size={23} />
               <p className="text-[11px] font-black text-cyan-100">EXPLORE MAIS</p>
               <p className="mt-1 text-[10px] leading-relaxed text-indigo-100/60">
-                Todas as compras reais passam por validação segura no servidor antes da entrega.
+                {pokiMode ? 'Conquiste moedas jogando e desbloqueie novos itens.' : 'Todas as compras reais passam por validação segura no servidor antes da entrega.'}
               </p>
             </div>
           </nav>
@@ -586,7 +586,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
               </span>
             </div>
 
-            {category === 'moedas' ? (
+            {category === 'moedas' && !pokiMode ? (
               <section className="space-y-4">
                 <div className="rounded-2xl border border-amber-300/25 bg-gradient-to-r from-[#21133e] via-[#111a3d] to-[#102b43] p-4 sm:p-5">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
