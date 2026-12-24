@@ -131,6 +131,10 @@ export class PlaygamaService {
     return () => this.pauseListeners.delete(listener);
   }
 
+  public isActivePlatform(): boolean {
+    return this.getRuntime() !== null;
+  }
+
   public getLanguage(): string {
     return this.bridge?.platform.language || '';
   }
