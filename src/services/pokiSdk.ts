@@ -7,6 +7,7 @@ type PokiSdkApi = {
   gameplayStop?: () => void;
   commercialBreak?: () => Promise<void>;
   rewardedBreak?: (beforeAd?: () => void) => Promise<boolean>;
+  openExternalLink?: (url: string) => void;
 };
 
 declare global {
@@ -75,4 +76,8 @@ export async function pokiRewardedBreak(): Promise<boolean> {
 export async function pokiResumeGameplay(): Promise<void> {
   await pokiCommercialBreak();
   pokiGameplayStart();
+}
+
+export function openPokiExternalLink(url: string): void {
+  try { window.PokiSDK?.openExternalLink?.(url); } catch { /* non-fatal */ }
 }
