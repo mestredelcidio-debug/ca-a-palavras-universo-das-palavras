@@ -1,0 +1,11 @@
+{
+  "$schema": "https://bridge.playgama.com/v2/stable/schema.json",
+  "advertisement": {
+    "interstitial": { "preloadOnStart": true },
+    "rewarded": { "preloadOnStart": true },
+    "useBuiltInErrorPopup": true
+  },
+  "payments": [],
+  "leaderboards": [],
+  "sendAnalyticsEvents": true
+}
