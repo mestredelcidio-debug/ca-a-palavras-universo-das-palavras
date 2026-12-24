@@ -3,7 +3,7 @@ import { shouldUseThirdPartyWebAds } from '../utils/platform';
 
 /**
  * Standard web only: Adcash banner.
- * Poki uses its own SDK video formats and automatic Gamebar Display;
+ * Playgama web builds use the Playgama Bridge sticky banner;
  * Android uses AdMob in its dedicated native placement.
  */
 export const MatchFooterAd: React.FC = () => {
