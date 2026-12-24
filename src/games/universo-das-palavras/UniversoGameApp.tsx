@@ -516,6 +516,10 @@ export const UniversoGameApp: React.FC = () => {
 
   const handleLevelComplete = useCallback(
     (level: number, timeSpent: number) => {
+      if (POKI_BUILD) {
+        pokiGameplayStop();
+        pokiGameplayInputStartedRef.current = false;
+      }
       void trackMetaAppEvent('LevelComplete', { level_id: level, time_seconds: timeSpent });
       const earnedCoins = 3 + Math.floor(Math.random() * 3);
       const earnedStars = timeSpent < 90 ? 3 : timeSpent < 160 ? 2 : 1;
