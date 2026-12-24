@@ -15,6 +15,30 @@ assert.ok(!bundle.includes('acscdn.com'), 'Build must not bundle third-party Adc
 assert.ok(!bundle.includes('ca-app-pub-'), 'Build must not bundle native AdMob identifiers');
 assert.ok(!bundle.includes('FacebookLogin'), 'Build must not bundle native Meta SDK integration');
 
+const scanFiles = [
+  'src',
+  'vite.config.ts',
+  'package.json',
+  'index.html',
+  'docs/PLAYGAMA_SETUP.md',
+];
+const collectFiles = (path: string): string[] => {
+  if (!existsSync(path)) return [];
+  const entries = readdirSync(path, { withFileTypes: true });
+  return entries.flatMap((entry) => {
+    const child = `${path}/${entry.name}`;
+    return entry.isDirectory() ? collectFiles(child) : [child];
+  });
+};
+const filesToScan = scanFiles.flatMap((path) => path === 'src' ? collectFiles(path) : [path]);
+for (const file of filesToScan) {
+  const source = readFileSync(file, 'utf8');
+  assert.ok(
+    !/PokiSDK|isPokiWeb|pokiService|game-cdn\\.poki\\.com/i.test(source),
+    `Legacy portal-specific code remains in ${file}`
+  );
+}
+
 const bridgeService = readFileSync('src/services/playgamaService.ts', 'utf8');
 for (const required of ['game_ready', 'gameplay_started', 'gameplay_stopped', 'showInterstitial', 'showRewarded', 'storage.get', 'storage.set']) {
   assert.ok(bridgeService.includes(required), `Bridge integration is missing ${required}`);
