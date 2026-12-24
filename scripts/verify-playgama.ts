@@ -2,12 +2,22 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const htmlPath = 'dist-playgama/index.html';
+const configPath = 'dist-playgama/playgama-bridge-config.json';
 assert.ok(existsSync(htmlPath), 'Playgama HTML5 build must exist');
-assert.ok(existsSync('dist-playgama/playgama-bridge-config.json'), 'Bridge config must be copied beside index.html');
+assert.ok(existsSync(configPath), 'Bridge config must be copied beside index.html');
 
 const html = readFileSync(htmlPath, 'utf8');
 assert.ok(html.includes('https://bridge.playgama.com/v2/stable/playgama-bridge.js'), 'Build must load the official Bridge SDK');
 assert.ok(html.includes('src="./assets/') || html.includes("src='./assets/"), 'Hosted build must use relative asset paths');
+
+const bridgeConfig = JSON.parse(readFileSync(configPath, 'utf8'));
+assert.ok(bridgeConfig.advertisement?.advancedBanners, 'Advanced Banners must be configured');
+assert.equal(bridgeConfig.advertisement.advancedBanners.disable, false, 'Advanced Banners must be enabled');
+assert.equal(bridgeConfig.advertisement.advancedBanners.placementFallback, 'gameplay_stopped', 'Advanced Banners must have a safe gameplay-stopped fallback');
+assert.equal(bridgeConfig.advertisement.advancedBanners.gameplay_started?.action, 'hide', 'Advanced Banners must hide when gameplay resumes');
+assert.equal(bridgeConfig.advertisement.advancedBanners.gameplay_stopped?.action, 'show', 'Advanced Banners must show when gameplay stops');
+assert.ok(bridgeConfig.advertisement.advancedBanners.gameplay_stopped?.['mobile:portrait'], 'Advanced Banners need a mobile portrait layout');
+assert.ok(bridgeConfig.advertisement.advancedBanners.gameplay_stopped?.['desktop:w>1200'], 'Advanced Banners need a wide desktop layout');
 
 const jsFiles = readdirSync('dist-playgama/assets').filter((file) => file.endsWith('.js'));
 const bundle = jsFiles.map((file) => readFileSync(`dist-playgama/assets/${file}`, 'utf8')).join('\n');
@@ -58,4 +68,4 @@ const androidAds = readFileSync('src/services/AdManager.ts', 'utf8');
 assert.ok(androidAds.includes('AdMob.showRewardVideoAd'), 'Native Android rewarded AdMob must be preserved');
 assert.ok(androidAds.includes('AdMob.showBanner'), 'Native Android banner AdMob must be preserved');
 
-console.log('PLAYGAMA BUILD OK: Bridge SDK, rewarded/interstitial ads, sticky banner, platform progress storage, relative paths, and Android isolation verified.');
+console.log('PLAYGAMA BUILD OK: Bridge SDK, interstitial/rewarded/banner/advanced-banner ads, platform progress storage, responsive ad placements, relative paths, and Android isolation verified.');
