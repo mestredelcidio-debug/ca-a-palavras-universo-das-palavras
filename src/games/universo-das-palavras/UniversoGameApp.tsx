@@ -40,7 +40,7 @@ import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
 import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
 import { trackMetaAppEvent, trackMetaAppOpen } from '../../services/metaAppEvents';
-import { AdManager } from '../../services/AdManager';
+import { initPokiSdk, pokiGameLoadingFinished, pokiGameplayStart, pokiGameplayStop, pokiCommercialBreak } from '../../services/pokiSdk';
 import { logoutAccount, subscribeAuthState, type AppAuthUser } from '../../services/authService';
 import {
   loadCloudPlayerState,
@@ -55,12 +55,14 @@ import {
 } from '../../services/BillingService';
 
 const MAX_CAMPAIGN_LEVEL = 456;
+const POKI_BUILD = true;
 
 export const UniversoGameApp: React.FC = () => {
   const [profile, setProfile] = useState<UserProfile>(() => loadUserProfile());
 
   useEffect(() => {
     trackMetaAppOpen();
+    void initPokiSdk().finally(() => pokiGameLoadingFinished());
   }, []);
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [globalMissions, setGlobalMissions] = useState<Mission[]>(() => loadSavedGlobalMissions());
@@ -80,12 +82,19 @@ export const UniversoGameApp: React.FC = () => {
   // Navigation tab: 'home' | 'game' | 'chapters' | 'shop'
   const [currentTab, setCurrentTab] = useState<'home' | 'game' | 'chapters' | 'shop'>('home');
 
+  const pokiGameplayInputStartedRef = useRef(false);
   useEffect(() => {
-    const ads = AdManager.getInstance();
-    if (currentTab === 'home') void ads.loadBanner();
-    else void ads.hideBanner();
-    return () => { void ads.hideBanner(); };
+    if (currentTab !== 'game') {
+      pokiGameplayStop();
+      pokiGameplayInputStartedRef.current = false;
+    }
   }, [currentTab]);
+  const handlePokiGameplayInput = () => {
+    if (POKI_BUILD && currentTab === 'game' && !pokiGameplayInputStartedRef.current) {
+      pokiGameplayInputStartedRef.current = true;
+      pokiGameplayStart();
+    }
+  };
   const [activeLevel, setActiveLevel] = useState<number>(profile.currentLevel || 1);
   const [gameSessionId, setGameSessionId] = useState<number>(0);
   const [activeSelectedLevel, setActiveSelectedLevel] = useState<number>(profile.currentLevel || 1);
@@ -243,6 +252,7 @@ export const UniversoGameApp: React.FC = () => {
 
   // Listen for Supabase Auth state across reloads and app restarts
   useEffect(() => {
+    if (POKI_BUILD) return;
     const unsubscribe = subscribeAuthState((user) => {
       setAuthUser(user);
       if (user) {
@@ -293,7 +303,7 @@ export const UniversoGameApp: React.FC = () => {
   // Restore verified purchases automatically after the player's cloud profile is loaded.
   // The Supabase purchase ledger makes repeated checks idempotent and prevents double-crediting coin packs.
   useEffect(() => {
-    if (!authUser || syncStatus !== 'synced' || restoredUidRef.current === authUser.uid) return;
+    if (POKI_BUILD || !authUser || syncStatus !== 'synced' || restoredUidRef.current === authUser.uid) return;
     restoredUidRef.current = authUser.uid;
     let active = true;
     void restoreVerifiedPurchases(authUser.uid).then((result) => {
@@ -309,6 +319,7 @@ export const UniversoGameApp: React.FC = () => {
 
   // Recover pending Play Store transactions automatically (e.g., delayed approvals)
   useEffect(() => {
+    if (POKI_BUILD) return;
     let cleanup: (() => Promise<void>) | undefined;
     void subscribePendingPurchases(
       () => authUserRef.current?.uid,
@@ -344,7 +355,7 @@ export const UniversoGameApp: React.FC = () => {
 
   // Debounced cloud auto-sync whenever connected player state changes
   useEffect(() => {
-    if (!authUser || hydratedUidRef.current !== authUser.uid) return;
+    if (POKI_BUILD || !authUser || hydratedUidRef.current !== authUser.uid) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setSyncStatus('offline');
       return;
@@ -606,12 +617,13 @@ export const UniversoGameApp: React.FC = () => {
     [currentChapter, claimedChapters, currentLevelHintsUsed, puzzle.words.length]
   );
 
-  const handleNextLevelFromVictory = () => {
+  const handleNextLevelFromVictory = async () => {
     setShowVictory(false);
     if (activeLevel >= MAX_CAMPAIGN_LEVEL) {
       setCurrentTab('home');
       return;
     }
+    if (POKI_BUILD) await pokiCommercialBreak();
     handlePlayLevel(activeLevel + 1);
   };
 
@@ -729,7 +741,7 @@ export const UniversoGameApp: React.FC = () => {
   void CHAPTERS;
 
   return (
-    <div className="relative min-h-[100dvh] w-full flex flex-col items-center justify-start overflow-hidden bg-slate-950 font-body">
+    <div onPointerDownCapture={handlePokiGameplayInput} className="relative min-h-[100dvh] w-full flex flex-col items-center justify-start overflow-hidden bg-slate-950 font-body">
       <div
         className="fixed inset-0 w-full h-full bg-cover bg-center transition-all duration-700 pointer-events-none"
         style={{
@@ -826,6 +838,7 @@ export const UniversoGameApp: React.FC = () => {
 
       {/* MODAL 0: PLAYER PROFILE + CLOUD ACCOUNT */}
       <ProfileModal
+        hideAccountCard={POKI_BUILD}
         isOpen={showProfile}
         onClose={() => setShowProfile(false)}
         onOpenSettings={() => setShowSettings(true)}
@@ -885,7 +898,7 @@ export const UniversoGameApp: React.FC = () => {
       />
 
       {/* MODAL 0.5: AUTHENTICATION (GOOGLE + EMAIL/PASSWORD + RESET + LINKING) */}
-      <AuthModal
+      {!POKI_BUILD && <AuthModal
         isOpen={showAuth}
         onClose={() => setShowAuth(false)}
         defaultMode={authDefaultMode}
@@ -895,7 +908,7 @@ export const UniversoGameApp: React.FC = () => {
           setAuthUser(user);
           await hydrateUserFromCloud(user);
         }}
-      />
+      />}
 
       {/* MODAL 1: SETTINGS */}
       <SettingsModal
@@ -1000,6 +1013,7 @@ export const UniversoGameApp: React.FC = () => {
 
       {/* MODAL 7: FULL SHOP + GOOGLE PLAY BILLING */}
       <FullShopModal
+        pokiMode={POKI_BUILD}
         isOpen={showFullShop}
         onClose={() => setShowFullShop(false)}
         coins={profile.coins}
@@ -1015,10 +1029,10 @@ export const UniversoGameApp: React.FC = () => {
         }}
         onBillingGrant={applyVerifiedBillingGrant}
         onPurchase={(item) => {
-          if (
+          if (!POKI_BUILD && (
             (item.category === 'theme' && PREMIUM_THEME_IDS.includes(item.id)) ||
             (item.category === 'avatar' && PREMIUM_AVATAR_IDS.includes(item.id))
-          ) {
+          )) {
             return;
           }
           if (profile.coins < item.cost) return;
