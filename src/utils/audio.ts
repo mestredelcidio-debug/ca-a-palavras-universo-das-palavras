@@ -19,6 +19,14 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
+export function suspendGameAudio(): void {
+  if (audioCtx && audioCtx.state === 'running') void audioCtx.suspend().catch(() => {});
+}
+
+export function resumeGameAudio(): void {
+  if (audioCtx && audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
+}
+
 // Sound effects restored per user request
 export function playLetterTick(soundEnabled = true, volume = 0.5): void {
   if (!soundEnabled) return;
