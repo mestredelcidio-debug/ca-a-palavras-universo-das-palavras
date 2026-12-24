@@ -44,7 +44,7 @@ interface FullShopModalProps {
   currentAvatar: string;
   onPurchase: (item: ShopPurchase) => void;
   onEquip: (category: 'theme' | 'avatar', id: string) => void;
-  onWatchVideoBundle: (bundleId: string, completesBundle: boolean) => Promise<boolean>;
+  onWatchVideoBundle: (bundleId: string, completesBundle: boolean, isInitialReward: boolean) => Promise<boolean>;
 }
 
 const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
@@ -57,15 +57,16 @@ const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
 
 const money = (value: number) => value.toLocaleString('pt-BR');
 const VIDEO_BUNDLE_PROGRESS_KEY = 'universo_palavras_video_bundle_progress_v1';
-function loadVideoBundleProgress(): Record<string, number> {
+type VideoBundleProgress = Record<string, { videos: number; initialClaimed: boolean }>;
+function loadVideoBundleProgress(): VideoBundleProgress {
   try {
     if (typeof window === 'undefined') return {};
     const parsed = JSON.parse(window.localStorage.getItem(VIDEO_BUNDLE_PROGRESS_KEY) || '{}');
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return Object.fromEntries(Object.entries(parsed).filter(([, value]) => Number.isFinite(value) && Number(value) >= 0)) as Record<string, number>;
+    return Object.fromEntries(Object.entries(parsed).filter(([, value]) => value && typeof value === 'object' && Number.isFinite((value as any).videos) && (value as any).videos >= 0).map(([key, value]) => [key, { videos: Math.max(0, (value as any).videos), initialClaimed: Boolean((value as any).initialClaimed) }])) as VideoBundleProgress;
   } catch { return {}; }
 }
-function saveVideoBundleProgress(progress: Record<string, number>): void {
+function saveVideoBundleProgress(progress: VideoBundleProgress): void {
   try { if (typeof window !== 'undefined') window.localStorage.setItem(VIDEO_BUNDLE_PROGRESS_KEY, JSON.stringify(progress)); }
   catch { /* Progress remains available for the current session if storage is blocked. */ }
 }
@@ -86,7 +87,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   const [category, setCategory] = useState<ShopCategory>('destaques');
   const [claimingVideoBundle, setClaimingVideoBundle] = useState<string | null>(null);
   const [bundleFeedback, setBundleFeedback] = useState('');
-  const [videoBundleProgress, setVideoBundleProgress] = useState<Record<string, number>>(loadVideoBundleProgress);
+  const [videoBundleProgress, setVideoBundleProgress] = useState<VideoBundleProgress>(loadVideoBundleProgress);
 
   if (!isOpen) return null;
 
@@ -210,30 +211,26 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
     if (claimingVideoBundle) return;
     const bundle = VIDEO_REWARD_BUNDLES.find((entry) => entry.id === bundleId);
     if (!bundle) return;
-    const currentProgress = Math.min(bundle.videosRequired - 1, Math.max(0, videoBundleProgress[bundleId] || 0));
-    const nextProgress = currentProgress + 1;
-    const completesBundle = nextProgress >= bundle.videosRequired;
-    setClaimingVideoBundle(bundleId);
-    setBundleFeedback('');
+    const current = videoBundleProgress[bundleId] || { videos: 0, initialClaimed: false };
+    const required = current.initialClaimed ? bundle.repeatVideosRequired : bundle.firstVideosRequired;
+    const nextProgress = current.videos + 1;
+    const completesBundle = nextProgress >= required;
+    const isInitialReward = !current.initialClaimed;
+    setClaimingVideoBundle(bundleId); setBundleFeedback('');
     try {
-      const rewarded = await onWatchVideoBundle(bundleId, completesBundle);
-      if (!rewarded) {
-        setBundleFeedback('O vídeo não foi concluído ou não está disponível. Seu progresso foi mantido e nada foi entregue.');
-        return;
-      }
+      const rewarded = await onWatchVideoBundle(bundleId, completesBundle, isInitialReward);
+      if (!rewarded) { setBundleFeedback('O vídeo não foi concluído ou não está disponível. Seu progresso foi mantido e nenhuma recompensa foi entregue.'); return; }
       const nextState = { ...videoBundleProgress };
       if (completesBundle) {
-        delete nextState[bundleId];
-        setBundleFeedback(`Combo resgatado! +${bundle.coinsReward} moedas e todos os itens foram entregues. Você já pode começar outra sequência deste combo.`);
+        nextState[bundleId] = { videos: 0, initialClaimed: true };
+        setBundleFeedback(isInitialReward ? `Prêmio inicial desbloqueado! ${bundle.avatarName}, tema ${bundle.themeName}, moedas e equipamentos foram adicionados. A próxima recompensa exige ${bundle.repeatVideosRequired} vídeos.` : `Recompensa recorrente recebida! +${bundle.repeatCoinsReward} moedas e equipamentos adicionados. Repita após ${bundle.repeatVideosRequired} vídeos.`);
       } else {
-        nextState[bundleId] = nextProgress;
-        setBundleFeedback(`Vídeo confirmado! Progresso: ${nextProgress}/${bundle.videosRequired}. Continue quando quiser; seu avanço foi salvo.`);
+        nextState[bundleId] = { videos: nextProgress, initialClaimed: current.initialClaimed };
+        setBundleFeedback(`Vídeo confirmado! Progresso: ${nextProgress}/${required}. Seu avanço foi salvo.`);
       }
-      setVideoBundleProgress(nextState);
-      saveVideoBundleProgress(nextState);
-    } catch {
-      setBundleFeedback('Não foi possível confirmar o vídeo. Seu progresso foi mantido e nenhum item foi entregue.');
-    } finally { setClaimingVideoBundle(null); }
+      setVideoBundleProgress(nextState); saveVideoBundleProgress(nextState);
+    } catch { setBundleFeedback('Não foi possível confirmar o vídeo. Seu progresso foi mantido e nenhuma recompensa foi entregue.'); }
+    finally { setClaimingVideoBundle(null); }
   };
 
   const renderItem = (item: any) => {
@@ -493,7 +490,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                     <div className="mb-3">
                       <span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-2.5 py-1 text-[9px] font-black tracking-wider text-cyan-200">RECOMPENSAS OPCIONAIS</span>
                       <h4 className="mt-2 text-sm font-black uppercase tracking-wider text-cyan-100">Super combos por vídeo</h4>
-                      <p className="text-[10px] text-indigo-100/60">Escolha um combo e complete de 5 a 10 vídeos. Cada vídeo confirmado soma ao progresso; ao completar a sequência, você recebe os itens e moedas. Depois, pode repetir o mesmo combo.</p>
+                      <p className="text-[10px] text-indigo-100/60">Na primeira sequência, cada combo libera personagem, tema, moedas e equipamentos. Depois, o mesmo combo pode ser repetido: bastam 2 ou 3 vídeos para receber mais moedas e itens.</p>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {VIDEO_REWARD_BUNDLES.map((bundle) => (
@@ -504,9 +501,9 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                           </div>
                           <h5 className="text-sm font-black text-white">{bundle.name}</h5>
                           <p className="mt-1 min-h-8 text-[11px] text-indigo-100/70">{bundle.description}</p>
-                          <div className="my-2 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[11px] font-black text-amber-200">+{money(bundle.coinsReward)} moedas ao concluir</div>
+                          <div className="my-2 rounded-xl border border-fuchsia-300/20 bg-fuchsia-300/10 px-3 py-2 text-[10px] text-fuchsia-100"><b>Prêmio inicial:</b> {bundle.avatarName} + {bundle.themeName} + {money(bundle.firstCoinsReward)} moedas + equipamentos.</div><div className="mb-2 rounded-xl border border-cyan-300/20 bg-cyan-300/10 px-3 py-2 text-[10px] text-cyan-100"><b>Depois:</b> a cada {bundle.repeatVideosRequired} vídeos, mais {money(bundle.repeatCoinsReward)} moedas e equipamentos. Personagem e tema são desbloqueados uma única vez.</div>
                           <ul className="my-3 space-y-1">
-                            {bundle.contents.map((content) => (
+                            {(videoBundleProgress[bundle.id]?.initialClaimed ? bundle.repeatContents : bundle.firstContents).map((content) => (
                               <li key={content.itemId} className="text-[10px] text-cyan-100/80">• {content.label}</li>
                             ))}
                           </ul>

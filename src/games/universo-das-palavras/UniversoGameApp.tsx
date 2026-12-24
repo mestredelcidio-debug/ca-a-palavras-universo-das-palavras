@@ -150,21 +150,23 @@ export const UniversoGameApp: React.FC = () => {
     setShowFullShop(false);
   };
 
-  const handleWatchVideoBundle = async (bundleId: string, completesBundle: boolean): Promise<boolean> => {
+  const handleWatchVideoBundle = async (bundleId: string, completesBundle: boolean, isInitialReward: boolean): Promise<boolean> => {
     if (!pokiEnabled) return false;
     const bundle = VIDEO_REWARD_BUNDLES.find((entry) => entry.id === bundleId);
     if (!bundle) return false;
     const result = await pokiService.rewardedBreak();
     if (result.rewarded !== true) return false;
-
-    // Every ad must be confirmed by Poki. The reward is granted only on the final required video.
     if (completesBundle) {
+      const contents = isInitialReward ? bundle.firstContents : bundle.repeatContents;
+      const coinsReward = isInitialReward ? bundle.firstCoinsReward : bundle.repeatCoinsReward;
       setProfile((prev) => {
         const inventory = { ...(prev.ownedShopItems || {}) };
-        bundle.contents.forEach((content) => {
-          inventory[content.itemId] = (inventory[content.itemId] || 0) + content.quantity;
+        contents.forEach((content) => { inventory[content.itemId] = (inventory[content.itemId] || 0) + content.quantity; });
+        return touchProfileTimestamp({
+          ...prev, coins: prev.coins + coinsReward, ownedShopItems: inventory,
+          unlockedAvatars: isInitialReward && !prev.unlockedAvatars.includes(bundle.avatarId) ? [...prev.unlockedAvatars, bundle.avatarId] : prev.unlockedAvatars,
+          unlockedThemes: isInitialReward && !prev.unlockedThemes.includes(bundle.themeId) ? [...prev.unlockedThemes, bundle.themeId] : prev.unlockedThemes,
         });
-        return touchProfileTimestamp({ ...prev, coins: prev.coins + bundle.coinsReward, ownedShopItems: inventory });
       });
     }
     return true;
