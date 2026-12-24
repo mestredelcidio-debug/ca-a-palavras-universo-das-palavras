@@ -193,7 +193,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="p-4 text-xs text-slate-600 space-y-3 max-h-[320px] overflow-y-auto">
             <h4 className="font-bold text-slate-800 text-sm">Política de Privacidade</h4>
             <p>
-              Este jogo valoriza a privacidade dos jogadores. Seus dados de progresso e níveis completados são mantidos com total segurança no seu próprio dispositivo através do armazenamento local.
+              Esta versão do jogo não solicita cadastro, e-mail ou login. O progresso é salvo localmente no dispositivo quando o navegador permite. Os anúncios e a entrega de publicidade são administrados pela plataforma Poki por meio do SDK oficial.
             </p>
             <p>
               Para consultar os termos detalhados e a política de privacidade completa, acesse a página oficial:
