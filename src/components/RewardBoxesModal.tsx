@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, Play, Sparkles, Check, Film, Gift, Coins, Lock } from 'lucide-react';
+import { X, Sparkles, Check, Film, Gift } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { REWARD_BOXES, RewardBox } from '../data/rewardBoxes';
 import { pokiRewardedBreak } from '../services/pokiSdk';
@@ -10,7 +10,6 @@ interface RewardBoxesModalProps {
   onClaimCoins: (amount: number) => void;
 }
 
-const DAILY_AD_LIMIT = 3;
 const getTodayKey = () => {
   const now = new Date();
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
@@ -30,7 +29,7 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
   const [claimedBoxes, setClaimedBoxes] = useState<number[]>(readClaims);
   const [loadingBoxId, setLoadingBoxId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
-  const remaining = Math.max(0, DAILY_AD_LIMIT - claimedBoxes.length);
+  const remaining = REWARD_BOXES.length - claimedBoxes.length;
 
   useEffect(() => {
     if (isOpen) setClaimedBoxes(readClaims());
@@ -39,7 +38,7 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
   if (!isOpen) return null;
 
   const handleWatchAd = async (box: RewardBox) => {
-    if (loadingBoxId !== null || claimedBoxes.includes(box.id) || remaining <= 0) return;
+    if (loadingBoxId !== null || claimedBoxes.includes(box.id)) return;
     setLoadingBoxId(box.id);
     setMessage('Conectando ao anúncio recompensado...');
     try {
@@ -78,8 +77,10 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
 
         <div className="relative flex items-center justify-between mt-3 p-3 rounded-xl bg-slate-900 border border-white/10">
           <span className="text-xs text-slate-300">Recompensas disponíveis hoje</span>
-          <strong className="text-sm text-amber-300">{remaining}/{DAILY_AD_LIMIT}</strong>
+          <strong className="text-sm text-amber-300">{remaining}/{REWARD_BOXES.length}</strong>
         </div>
+
+        <button onClick={onClose} className="relative mt-3 w-full rounded-xl border border-white/20 bg-white/10 py-3 text-xs font-black text-white">CONTINUAR SEM ANÚNCIO</button>
 
         <div className="relative flex-1 overflow-y-auto space-y-3 py-3">
           {REWARD_BOXES.map(box => {
@@ -97,8 +98,8 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
                     <strong className="text-xs text-amber-200">+{box.coinsReward} moedas</strong>
                   </div>
                 </div>
-                <button disabled={claimed || remaining <= 0 || loadingBoxId !== null} onClick={() => handleWatchAd(box)} className="shrink-0 rounded-xl bg-amber-300 px-3 py-2 text-[10px] font-black text-slate-950 disabled:opacity-40 flex items-center gap-1">
-                  {claimed ? <><Check size={13}/> RESGATADO</> : loading ? <><Film size={13}/> CARREGANDO</> : remaining <= 0 ? <><Lock size={13}/> LIMITE</> : <><Play size={13}/> ASSISTIR</>}
+                <button disabled={claimed || loadingBoxId !== null} onClick={() => handleWatchAd(box)} className="shrink-0 rounded-xl bg-amber-300 px-3 py-2 text-[10px] font-black text-slate-950 disabled:opacity-40 flex items-center gap-1">
+                  {claimed ? <><Check size={13}/> RESGATADO</> : loading ? <><Film size={13}/> CARREGANDO</> : <><Film size={13}/> ASSISTIR</>}
                 </button>
               </article>
             );
