@@ -99,7 +99,7 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
                 <div className="flex shrink-0 flex-col gap-1.5 min-w-[112px]">
                   <button onClick={onClose} className="w-full rounded-xl border border-white/30 bg-white/15 px-2 py-2 text-[10px] font-black text-white">CONTINUAR</button>
                   <button disabled={claimed || loadingBoxId !== null} onClick={() => handleWatchAd(box)} className="w-full rounded-xl bg-amber-300 px-2 py-2 text-[10px] font-black text-slate-950 disabled:opacity-40 flex items-center justify-center gap-1">
-                    {claimed ? <><Check size={13}/> RESGATADO</> : loading ? <><Film size={13}/> CARREGANDO</> : <><Film size={13}/> ASSISTIR</>}
+                    {claimed ? <><Film size={13}/> RESGATADO</> : loading ? <><Film size={13}/> CARREGANDO</> : <><Film size={13}/> ASSISTIR</>}
                   </button>
                 </div>
               </article>
