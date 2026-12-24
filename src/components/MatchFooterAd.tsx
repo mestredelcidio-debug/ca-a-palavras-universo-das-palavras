@@ -1,18 +1,36 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { shouldUseThirdPartyWebAds } from '../utils/platform';
+import { shouldUseThirdPartyWebAds, isPokiWeb } from '../utils/platform';
+import { pokiService } from '../services/pokiService';
 
 /**
- * Adcash 728x90 Banner (Zone: 12259722)
- * Rendered strictly on standard Web builds (never on Poki Web or native Android).
+ * Poki: SDK-served in-game display ad in a reserved footer slot.
+ * Standard web: existing Adcash banner. Android: AdMob owns its own placement.
  */
 export const MatchFooterAd: React.FC = () => {
-  const enabled = shouldUseThirdPartyWebAds();
+  const pokiEnabled = isPokiWeb();
+  const thirdPartyWebEnabled = shouldUseThirdPartyWebAds();
   const containerRef = useRef<HTMLDivElement>(null);
+  const [pokiAdRendered, setPokiAdRendered] = useState(false);
   const [scale, setScale] = useState(0.48);
 
-  // Compute responsive scale for 728px banner based on container width
   useEffect(() => {
-    if (!enabled) return;
+    if (!pokiEnabled || !containerRef.current) return;
+    const container = containerRef.current;
+    let mounted = true;
+
+    void pokiService.displayAd(container, '728x90', (hasAd) => {
+      if (mounted) setPokiAdRendered(hasAd);
+    });
+
+    return () => {
+      mounted = false;
+      pokiService.destroyAd(container);
+    };
+  }, [pokiEnabled]);
+
+  // Compute responsive scale for the existing 728px standard-web banner.
+  useEffect(() => {
+    if (!thirdPartyWebEnabled) return;
     const updateScale = () => {
       if (containerRef.current) {
         const width = containerRef.current.clientWidth || 360;
@@ -24,11 +42,31 @@ export const MatchFooterAd: React.FC = () => {
     updateScale();
     window.addEventListener('resize', updateScale);
     return () => window.removeEventListener('resize', updateScale);
-  }, [enabled]);
+  }, [thirdPartyWebEnabled]);
 
-  if (!enabled) return null;
+  if (pokiEnabled) {
+    return (
+      <div
+        className="w-full shrink-0 flex items-center justify-center overflow-hidden bg-slate-950/90 px-1 z-30"
+        aria-label="Espaço para anúncio da Poki"
+        style={{
+          height: pokiAdRendered ? '96px' : '0px',
+          minHeight: pokiAdRendered ? '96px' : '0px',
+          transition: 'height 180ms ease',
+        }}
+      >
+        <div
+          ref={containerRef}
+          className="flex w-full items-center justify-center overflow-hidden"
+          style={{ width: '728px', maxWidth: '100%', height: '90px' }}
+        />
+      </div>
+    );
+  }
 
-  // Adcash 728x90 banner snippet with zoneId: '12259722'
+  if (!thirdPartyWebEnabled) return null;
+
+  // Adcash is retained only for the separate standard-web build.
   const adHtml = `<!DOCTYPE html>
 <html>
   <head>
@@ -51,9 +89,7 @@ export const MatchFooterAd: React.FC = () => {
   <body>
     <div>
       <script type="text/javascript">
-        aclib.runBanner({
-          zoneId: '12259722',
-        });
+        aclib.runBanner({ zoneId: '12259722' });
       </script>
     </div>
   </body>
@@ -70,11 +106,7 @@ export const MatchFooterAd: React.FC = () => {
       >
         <div
           className="origin-center flex items-center justify-center"
-          style={{
-            width: '728px',
-            height: '90px',
-            transform: `scale(${scale})`,
-          }}
+          style={{ width: '728px', height: '90px', transform: `scale(${scale})` }}
         >
           <iframe
             title="Anúncio durante a partida"
