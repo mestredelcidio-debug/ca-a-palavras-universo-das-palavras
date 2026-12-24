@@ -1,3 +1,5 @@
+import { resumeGameAudio, suspendGameAudio } from '../utils/audio';
+
 type PokiSdkApi = {
   init?: () => Promise<void>;
   gameLoadingFinished?: () => void;
@@ -50,14 +52,19 @@ export function pokiGameplayStop(): void {
 
 export async function pokiCommercialBreak(): Promise<void> {
   pokiGameplayStop();
+  suspendGameAudio();
   try { await window.PokiSDK?.commercialBreak?.(); } catch { /* non-fatal */ }
+  finally { resumeGameAudio(); }
 }
 
 export async function pokiRewardedBreak(): Promise<boolean> {
   pokiGameplayStop();
+  suspendGameAudio();
   try {
-    return Boolean(await window.PokiSDK?.rewardedBreak?.());
+    return Boolean(await window.PokiSDK?.rewardedBreak?.(suspendGameAudio));
   } catch {
     return false;
+  } finally {
+    resumeGameAudio();
   }
 }
