@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Play, Sparkles, Check, Film, Gift, Coins, Lock } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { REWARD_BOXES, RewardBox } from '../data/rewardBoxes';
-import { AdManager } from '../services/AdManager';
+import { pokiRewardedBreak } from '../services/pokiSdk';
 
 interface RewardBoxesModalProps {
   isOpen: boolean;
@@ -30,7 +30,6 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
   const [claimedBoxes, setClaimedBoxes] = useState<number[]>(readClaims);
   const [loadingBoxId, setLoadingBoxId] = useState<number | null>(null);
   const [message, setMessage] = useState('');
-  const adManager = useMemo(() => AdManager.getInstance(), []);
   const remaining = Math.max(0, DAILY_AD_LIMIT - claimedBoxes.length);
 
   useEffect(() => {
@@ -41,15 +40,11 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
 
   const handleWatchAd = async (box: RewardBox) => {
     if (loadingBoxId !== null || claimedBoxes.includes(box.id) || remaining <= 0) return;
-    if (!adManager.isRewardedAvailable()) {
-      setMessage('A integração nativa de anúncios ainda não está instalada nesta versão. Nenhuma moeda será liberada por simulação.');
-      return;
-    }
     setLoadingBoxId(box.id);
     setMessage('Conectando ao anúncio recompensado...');
     try {
-      const result = await adManager.showRewarded('rewarded_coins');
-      if (!result.rewarded) {
+      const rewarded = await pokiRewardedBreak();
+      if (!rewarded) {
         setMessage('O anúncio não foi concluído ou não havia anúncio disponível. Nenhuma moeda foi adicionada.');
         return;
       }
@@ -75,7 +70,7 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-400 to-yellow-300 text-slate-950 flex items-center justify-center"><Gift className="w-5 h-5" /></div>
             <div>
               <h3 className="font-black text-base tracking-wide">CÁPSULAS DE RECOMPENSA</h3>
-              <p className="text-[11px] text-amber-300 font-bold">Até 3 anúncios recompensados por dia</p>
+              <p className="text-[11px] text-amber-300 font-bold">Recompensas extras opcionais</p>
             </div>
           </div>
           <button onClick={onClose} aria-label="Fechar" className="w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center"><X size={16}/></button>
@@ -111,8 +106,8 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
         </div>
 
         {message && <p role="status" className="text-xs text-center text-cyan-200 bg-cyan-950/40 rounded-xl p-2">{message}</p>}
-        <p className="text-[10px] text-slate-400 text-center mt-2">As moedas só são creditadas quando o SDK confirma que o anúncio foi recompensado. A versão web não simula anúncios.</p>
-        <button onClick={onClose} className="mt-3 w-full rounded-xl bg-white/10 py-2.5 text-xs font-bold">VOLTAR AO JOGO</button>
+        <p className="text-[10px] text-slate-400 text-center mt-2">As moedas só são creditadas quando a Poki confirma que o vídeo foi concluído. Assistir é opcional.</p>
+        <button onClick={onClose} className="mt-3 w-full rounded-xl bg-white/10 py-2.5 text-xs font-bold">CONTINUAR SEM ANÚNCIO</button>
       </div>
     </div>
   );
