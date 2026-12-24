@@ -150,21 +150,23 @@ export const UniversoGameApp: React.FC = () => {
     setShowFullShop(false);
   };
 
-  const handleWatchVideoBundle = async (bundleId: string): Promise<boolean> => {
+  const handleWatchVideoBundle = async (bundleId: string, completesBundle: boolean): Promise<boolean> => {
     if (!pokiEnabled) return false;
     const bundle = VIDEO_REWARD_BUNDLES.find((entry) => entry.id === bundleId);
     if (!bundle) return false;
-
     const result = await pokiService.rewardedBreak();
     if (result.rewarded !== true) return false;
 
-    setProfile((prev) => {
-      const inventory = { ...(prev.ownedShopItems || {}) };
-      bundle.contents.forEach((content) => {
-        inventory[content.itemId] = (inventory[content.itemId] || 0) + content.quantity;
+    // Every ad must be confirmed by Poki. The reward is granted only on the final required video.
+    if (completesBundle) {
+      setProfile((prev) => {
+        const inventory = { ...(prev.ownedShopItems || {}) };
+        bundle.contents.forEach((content) => {
+          inventory[content.itemId] = (inventory[content.itemId] || 0) + content.quantity;
+        });
+        return touchProfileTimestamp({ ...prev, coins: prev.coins + bundle.coinsReward, ownedShopItems: inventory });
       });
-      return touchProfileTimestamp({ ...prev, ownedShopItems: inventory });
-    });
+    }
     return true;
   };
 

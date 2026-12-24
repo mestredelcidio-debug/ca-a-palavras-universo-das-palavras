@@ -44,7 +44,7 @@ interface FullShopModalProps {
   currentAvatar: string;
   onPurchase: (item: ShopPurchase) => void;
   onEquip: (category: 'theme' | 'avatar', id: string) => void;
-  onWatchVideoBundle: (bundleId: string) => Promise<boolean>;
+  onWatchVideoBundle: (bundleId: string, completesBundle: boolean) => Promise<boolean>;
 }
 
 const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
@@ -56,6 +56,19 @@ const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
 ];
 
 const money = (value: number) => value.toLocaleString('pt-BR');
+const VIDEO_BUNDLE_PROGRESS_KEY = 'universo_palavras_video_bundle_progress_v1';
+function loadVideoBundleProgress(): Record<string, number> {
+  try {
+    if (typeof window === 'undefined') return {};
+    const parsed = JSON.parse(window.localStorage.getItem(VIDEO_BUNDLE_PROGRESS_KEY) || '{}');
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter(([, value]) => Number.isFinite(value) && Number(value) >= 0)) as Record<string, number>;
+  } catch { return {}; }
+}
+function saveVideoBundleProgress(progress: Record<string, number>): void {
+  try { if (typeof window !== 'undefined') window.localStorage.setItem(VIDEO_BUNDLE_PROGRESS_KEY, JSON.stringify(progress)); }
+  catch { /* Progress remains available for the current session if storage is blocked. */ }
+}
 
 export const FullShopModal: React.FC<FullShopModalProps> = ({
   isOpen,
@@ -73,6 +86,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   const [category, setCategory] = useState<ShopCategory>('destaques');
   const [claimingVideoBundle, setClaimingVideoBundle] = useState<string | null>(null);
   const [bundleFeedback, setBundleFeedback] = useState('');
+  const [videoBundleProgress, setVideoBundleProgress] = useState<Record<string, number>>(loadVideoBundleProgress);
 
   if (!isOpen) return null;
 
@@ -194,20 +208,32 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
 
   const handleWatchVideoBundle = async (bundleId: string) => {
     if (claimingVideoBundle) return;
+    const bundle = VIDEO_REWARD_BUNDLES.find((entry) => entry.id === bundleId);
+    if (!bundle) return;
+    const currentProgress = Math.min(bundle.videosRequired - 1, Math.max(0, videoBundleProgress[bundleId] || 0));
+    const nextProgress = currentProgress + 1;
+    const completesBundle = nextProgress >= bundle.videosRequired;
     setClaimingVideoBundle(bundleId);
     setBundleFeedback('');
     try {
-      const rewarded = await onWatchVideoBundle(bundleId);
-      setBundleFeedback(
-        rewarded
-          ? 'Recompensa confirmada! Os itens foram adicionados ao seu inventário.'
-          : 'O vídeo não foi concluído ou não está disponível. Nenhum item foi entregue.'
-      );
+      const rewarded = await onWatchVideoBundle(bundleId, completesBundle);
+      if (!rewarded) {
+        setBundleFeedback('O vídeo não foi concluído ou não está disponível. Seu progresso foi mantido e nada foi entregue.');
+        return;
+      }
+      const nextState = { ...videoBundleProgress };
+      if (completesBundle) {
+        delete nextState[bundleId];
+        setBundleFeedback(`Combo resgatado! +${bundle.coinsReward} moedas e todos os itens foram entregues. Você já pode começar outra sequência deste combo.`);
+      } else {
+        nextState[bundleId] = nextProgress;
+        setBundleFeedback(`Vídeo confirmado! Progresso: ${nextProgress}/${bundle.videosRequired}. Continue quando quiser; seu avanço foi salvo.`);
+      }
+      setVideoBundleProgress(nextState);
+      saveVideoBundleProgress(nextState);
     } catch {
-      setBundleFeedback('Não foi possível confirmar o vídeo. Nenhum item foi entregue.');
-    } finally {
-      setClaimingVideoBundle(null);
-    }
+      setBundleFeedback('Não foi possível confirmar o vídeo. Seu progresso foi mantido e nenhum item foi entregue.');
+    } finally { setClaimingVideoBundle(null); }
   };
 
   const renderItem = (item: any) => {
@@ -467,7 +493,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                     <div className="mb-3">
                       <span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-2.5 py-1 text-[9px] font-black tracking-wider text-cyan-200">RECOMPENSAS OPCIONAIS</span>
                       <h4 className="mt-2 text-sm font-black uppercase tracking-wider text-cyan-100">Super combos por vídeo</h4>
-                      <p className="text-[10px] text-indigo-100/60">Escolha um pacote e assista a um vídeo para receber todos os itens. Cada vídeo concluído libera apenas o combo escolhido.</p>
+                      <p className="text-[10px] text-indigo-100/60">Escolha um combo e complete de 5 a 10 vídeos. Cada vídeo confirmado soma ao progresso; ao completar a sequência, você recebe os itens e moedas. Depois, pode repetir o mesmo combo.</p>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                       {VIDEO_REWARD_BUNDLES.map((bundle) => (
@@ -478,11 +504,21 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                           </div>
                           <h5 className="text-sm font-black text-white">{bundle.name}</h5>
                           <p className="mt-1 min-h-8 text-[11px] text-indigo-100/70">{bundle.description}</p>
+                          <div className="my-2 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[11px] font-black text-amber-200">+{money(bundle.coinsReward)} moedas ao concluir</div>
                           <ul className="my-3 space-y-1">
                             {bundle.contents.map((content) => (
                               <li key={content.itemId} className="text-[10px] text-cyan-100/80">• {content.label}</li>
                             ))}
                           </ul>
+                          <div className="mb-3">
+                            <div className="mb-1 flex items-center justify-between text-[10px] font-bold text-cyan-100/80">
+                              <span>Progresso desta sequência</span>
+                              <span>{Math.min(bundle.videosRequired, videoBundleProgress[bundle.id] || 0)}/{bundle.videosRequired} vídeos</span>
+                            </div>
+                            <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                              <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 transition-all" style={{ width: `${Math.min(100, ((videoBundleProgress[bundle.id] || 0) / bundle.videosRequired) * 100)}%` }} />
+                            </div>
+                          </div>
                           <div className="flex gap-2">
                             <button
                               type="button"
@@ -499,7 +535,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                               className="flex-1 rounded-xl border border-cyan-200/40 bg-gradient-to-r from-cyan-700 to-indigo-700 px-2 py-2.5 text-[10px] font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <Play size={12} className="mr-1 inline fill-current" />
-                              {claimingVideoBundle === bundle.id ? 'AGUARDE...' : 'ASSISTIR 1 VÍDEO'}
+                              {claimingVideoBundle === bundle.id ? 'AGUARDE...' : `ASSISTIR VÍDEO ${Math.min(bundle.videosRequired, (videoBundleProgress[bundle.id] || 0) + 1)}/${bundle.videosRequired}`}
                             </button>
                           </div>
                         </article>
