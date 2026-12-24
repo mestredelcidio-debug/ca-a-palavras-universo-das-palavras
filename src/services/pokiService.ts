@@ -18,6 +18,7 @@ export interface PokiSDKApi {
 export interface PokiAdCallbacks {
   onPause?: () => void;
   onResume?: () => void;
+  resumeGameplay?: boolean;
 }
 
 export interface PokiRewardedResult {
@@ -33,15 +34,12 @@ export interface PokiServiceOptions {
   getSdk?: () => PokiSDKApi | null;
   /** Override audio suspension hook. */
   setAudioSuspended?: (suspended: boolean) => void;
-  /** Minimum interval between commercial breaks in milliseconds. */
-  commercialCooldownMs?: number;
   /** Timeout for init/ad calls so an adblocker never hangs the game. */
   callTimeoutMs?: number;
 }
 
 type PauseListener = (paused: boolean) => void;
 
-const DEFAULT_COMMERCIAL_COOLDOWN_MS = 35_000;
 const DEFAULT_CALL_TIMEOUT_MS = 4_000;
 
 function getWindowPokiSdk(): PokiSDKApi | null {
@@ -83,7 +81,6 @@ export class PokiService {
   private readonly isPokiTarget: () => boolean;
   private readonly getSdk: () => PokiSDKApi | null;
   private readonly setAudioSuspended: (suspended: boolean) => void;
-  private readonly commercialCooldownMs: number;
   private readonly callTimeoutMs: number;
 
   private initialized = false;
@@ -91,14 +88,12 @@ export class PokiService {
   private loadingFinishedSent = false;
   private gameplayActive = false;
   private adInProgress = false;
-  private lastCommercialBreakAt = 0;
   private pauseListeners = new Set<PauseListener>();
 
   constructor(options: PokiServiceOptions = {}) {
     this.isPokiTarget = options.isPokiTarget ?? isPokiWeb;
     this.getSdk = options.getSdk ?? getWindowPokiSdk;
     this.setAudioSuspended = options.setAudioSuspended ?? setAudioSuspendedForAd;
-    this.commercialCooldownMs = options.commercialCooldownMs ?? DEFAULT_COMMERCIAL_COOLDOWN_MS;
     this.callTimeoutMs = options.callTimeoutMs ?? DEFAULT_CALL_TIMEOUT_MS;
   }
 
@@ -204,20 +199,11 @@ export class PokiService {
   }
 
   /**
-   * Triggers a Poki commercial break during natural transitions (level finish, retry, return to menu).
-   * Pauses audio and gameplay before showing the ad, then resumes cleanly.
+   * Triggers a Poki commercial break at a natural gameplay transition.
+   * Poki controls ad frequency; the game does not add an artificial cooldown.
    */
-  public async commercialBreak(callbacks: PokiAdCallbacks = {}, forceIgnoreCooldown = false): Promise<boolean> {
+  public async commercialBreak(callbacks: PokiAdCallbacks = {}): Promise<boolean> {
     if (!this.isActivePlatform() || this.adInProgress) return false;
-
-    const now = Date.now();
-    if (
-      !forceIgnoreCooldown &&
-      this.lastCommercialBreakAt > 0 &&
-      now - this.lastCommercialBreakAt < this.commercialCooldownMs
-    ) {
-      return false;
-    }
 
     const sdk = this.getSdk();
     if (!sdk || typeof sdk.commercialBreak !== 'function') return false;
@@ -226,18 +212,16 @@ export class PokiService {
       if (!ready) return false;
     }
 
-    const wasGameplayActive = this.gameplayActive;
+    const shouldResumeGameplay = callbacks.resumeGameplay ?? this.gameplayActive;
     this.adInProgress = true;
-    if (wasGameplayActive) this.gameplayStop();
+    this.gameplayStop();
 
     try {
       callbacks.onPause?.();
       this.emitPauseState(true);
       await sdk.commercialBreak(() => {
-        // Explicit SDK start hook guarantees audio remains muted when playback starts.
         this.setAudioSuspended(true);
       });
-      this.lastCommercialBreakAt = Date.now();
       return true;
     } catch {
       return false;
@@ -245,7 +229,7 @@ export class PokiService {
       this.adInProgress = false;
       this.emitPauseState(false);
       callbacks.onResume?.();
-      if (wasGameplayActive) this.gameplayStart();
+      if (shouldResumeGameplay) this.gameplayStart();
     }
   }
 
