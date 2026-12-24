@@ -85,6 +85,7 @@ export const UniversoGameApp: React.FC = () => {
   const [currentTab, setCurrentTab] = useState<'home' | 'game' | 'chapters' | 'shop'>('home');
 
   const pokiGameplayInputStartedRef = useRef(false);
+  const pokiInputBlockedRef = useRef(false);
   useEffect(() => {
     if (currentTab !== 'game') {
       pokiGameplayStop();
@@ -92,7 +93,7 @@ export const UniversoGameApp: React.FC = () => {
     }
   }, [currentTab]);
   const handlePokiGameplayInput = () => {
-    if (POKI_BUILD && currentTab === 'game' && !pokiGameplayInputStartedRef.current) {
+    if (POKI_BUILD && currentTab === 'game' && !pokiInputBlockedRef.current && !pokiGameplayInputStartedRef.current) {
       pokiGameplayInputStartedRef.current = true;
       void pokiResumeGameplay();
     }
@@ -135,7 +136,8 @@ export const UniversoGameApp: React.FC = () => {
       showVictory || showRewardBoxes || showFullShop || showBackgroundSelector ||
       Boolean(newChapterRewardModal);
 
-    if (currentTab !== 'game' || hasBlockingOverlay) {
+    pokiInputBlockedRef.current = currentTab !== 'game' || hasBlockingOverlay;
+    if (pokiInputBlockedRef.current) {
       pokiGameplayStop();
       pokiGameplayInputStartedRef.current = false;
     }
