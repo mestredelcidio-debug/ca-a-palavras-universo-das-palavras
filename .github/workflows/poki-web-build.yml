@@ -24,3 +24,9 @@ jobs:
         run: npm run test:campaign
       - name: Build Poki web version
         run: npm run build:poki
+      - name: Upload Poki web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: universo-das-palavras-poki-web
+          path: dist/
+          if-no-files-found: error
