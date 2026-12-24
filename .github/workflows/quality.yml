@@ -28,3 +28,7 @@ jobs:
         run: npm run lint
       - name: Gerar versão de produção
         run: npm run build
+      - name: Gerar pacote específico da Poki
+        run: npm run build:poki
+      - name: Validar integração e isolamento da Poki
+        run: npm run test:poki
