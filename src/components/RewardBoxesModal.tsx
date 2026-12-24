@@ -44,7 +44,7 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
     try {
       const rewarded = await pokiRewardedBreak();
       if (!rewarded) {
-        setMessage('O anúncio não foi concluído ou não havia anúncio disponível. Nenhuma moeda foi adicionada.');
+        setMessage('Recompensa não disponível desta vez. Nenhuma moeda foi adicionada.');
         return;
       }
       const nextClaims = [...claimedBoxes, box.id];
@@ -80,8 +80,6 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
           <strong className="text-sm text-amber-300">{remaining}/{REWARD_BOXES.length}</strong>
         </div>
 
-        <button onClick={onClose} className="relative mt-3 w-full rounded-xl border border-white/20 bg-white/10 py-3 text-xs font-black text-white">CONTINUAR SEM ANÚNCIO</button>
-
         <div className="relative flex-1 overflow-y-auto space-y-3 py-3">
           {REWARD_BOXES.map(box => {
             const claimed = claimedBoxes.includes(box.id);
@@ -98,9 +96,12 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
                     <strong className="text-xs text-amber-200">+{box.coinsReward} moedas</strong>
                   </div>
                 </div>
-                <button disabled={claimed || loadingBoxId !== null} onClick={() => handleWatchAd(box)} className="shrink-0 rounded-xl bg-amber-300 px-3 py-2 text-[10px] font-black text-slate-950 disabled:opacity-40 flex items-center gap-1">
-                  {claimed ? <><Check size={13}/> RESGATADO</> : loading ? <><Film size={13}/> CARREGANDO</> : <><Film size={13}/> ASSISTIR</>}
-                </button>
+                <div className="flex shrink-0 flex-col gap-1.5 min-w-[112px]">
+                  <button onClick={onClose} className="w-full rounded-xl border border-white/30 bg-white/15 px-2 py-2 text-[10px] font-black text-white">CONTINUAR</button>
+                  <button disabled={claimed || loadingBoxId !== null} onClick={() => handleWatchAd(box)} className="w-full rounded-xl bg-amber-300 px-2 py-2 text-[10px] font-black text-slate-950 disabled:opacity-40 flex items-center justify-center gap-1">
+                    {claimed ? <><Check size={13}/> RESGATADO</> : loading ? <><Film size={13}/> CARREGANDO</> : <><Film size={13}/> ASSISTIR</>}
+                  </button>
+                </div>
               </article>
             );
           })}
@@ -108,7 +109,6 @@ export const RewardBoxesModal: React.FC<RewardBoxesModalProps> = ({ isOpen, onCl
 
         {message && <p role="status" className="text-xs text-center text-cyan-200 bg-cyan-950/40 rounded-xl p-2">{message}</p>}
         <p className="text-[10px] text-slate-400 text-center mt-2">As moedas só são creditadas quando a Poki confirma que o vídeo foi concluído. Assistir é opcional.</p>
-        <button onClick={onClose} className="mt-3 w-full rounded-xl bg-white/10 py-2.5 text-xs font-bold">CONTINUAR SEM ANÚNCIO</button>
       </div>
     </div>
   );
