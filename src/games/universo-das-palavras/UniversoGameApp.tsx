@@ -91,7 +91,6 @@ export const UniversoGameApp: React.FC = () => {
     void playgamaService.init().then((ready) => {
       if (!cancelled && ready) {
         playgamaService.gameLoadingFinished();
-        playgamaService.showBanner();
       }
     });
     return () => {
@@ -110,6 +109,13 @@ export const UniversoGameApp: React.FC = () => {
       void ads.hideBanner();
     };
   }, [adMobEnabled, currentTab]);
+
+  useEffect(() => {
+    if (!playgamaEnabled) return;
+    if (currentTab === 'game') playgamaService.showBanner();
+    else playgamaService.hideBanner();
+    return () => playgamaService.hideBanner();
+  }, [playgamaEnabled, currentTab]);
 
   const [activeLevel, setActiveLevel] = useState<number>(profile.currentLevel || 1);
   const [gameSessionId, setGameSessionId] = useState<number>(0);
