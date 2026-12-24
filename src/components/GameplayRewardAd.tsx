@@ -13,9 +13,18 @@ function getTodayKey(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+function getSafeLocalStorage(): Storage | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function readDailyClaims(): number {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const saved = JSON.parse(getSafeLocalStorage()?.getItem(STORAGE_KEY) || '{}');
     return saved.date === getTodayKey() && Number.isFinite(saved.claims)
       ? Math.max(0, Math.min(DAILY_LIMIT, saved.claims))
       : 0;
@@ -62,7 +71,7 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
 
       const nextClaims = claims + 1;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: getTodayKey(), claims: nextClaims }));
+        getSafeLocalStorage()?.setItem(STORAGE_KEY, JSON.stringify({ date: getTodayKey(), claims: nextClaims }));
       } catch {
         // Ignore storage quota issues.
       }
@@ -103,7 +112,7 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
         <p role="status" className="mt-1 px-1 text-[10px] font-semibold text-amber-100">{message}</p>
       ) : !available ? (
         <p className="mt-1 px-1 text-[9px] text-white/60">
-          O vídeo recompensado ficará disponível quando o SDK nativo de anúncios estiver instalado e configurado.
+          O vídeo recompensado ficará disponível quando o sistema de anúncios estiver pronto.
         </p>
       ) : (
         <p className="mt-1 flex items-center gap-1 px-1 text-[9px] text-white/60">
