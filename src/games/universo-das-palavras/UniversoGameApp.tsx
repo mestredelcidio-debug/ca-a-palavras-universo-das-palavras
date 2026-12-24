@@ -819,7 +819,7 @@ export const UniversoGameApp: React.FC = () => {
         }}
       />
 
-      <div className="relative z-10 w-full max-w-md flex-1 flex flex-col items-center justify-between p-2 sm:p-4">
+      <div className="relative z-10 w-full max-w-md lg:max-w-6xl flex-1 flex flex-col items-center justify-between p-2 sm:p-4">
         {currentTab === 'home' && (
           <HomeView
             currentLevel={profile.currentLevel || 1}
