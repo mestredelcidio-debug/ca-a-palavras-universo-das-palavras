@@ -593,19 +593,30 @@ export const UniversoGameApp: React.FC = () => {
 
     void playgamaService.init().then((ready) => {
       if (cancelled || !ready) return;
-      if (currentTab === 'game' && !anyModalBlockingGameplay && !isAdPaused && isGameViewActive) {
-        playgamaService.gameplayStart();
-      } else {
-        playgamaService.gameplayStop();
-      }
-
       if (currentTab === 'game') playgamaService.showBanner();
       else playgamaService.hideBanner();
     });
 
     return () => {
       cancelled = true;
-      playgamaService.hideBanner();
+    };
+  }, [playgamaEnabled, currentTab]);
+
+  useEffect(() => {
+    if (!playgamaEnabled) return;
+    let cancelled = false;
+
+    void playgamaService.init().then((ready) => {
+      if (cancelled || !ready) return;
+      if (currentTab === 'game' && !anyModalBlockingGameplay && !isAdPaused && isGameViewActive) {
+        playgamaService.gameplayStart();
+      } else {
+        playgamaService.gameplayStop();
+      }
+    });
+
+    return () => {
+      cancelled = true;
     };
   }, [playgamaEnabled, currentTab, anyModalBlockingGameplay, isAdPaused, isGameViewActive]);
 
