@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { AppAuthUser } from '../services/authService';
 import {
   X,
   Settings,
@@ -12,36 +11,15 @@ import {
   BookOpen,
   Coins,
   ShoppingBag,
-  Cloud,
-  CloudOff,
-  LogIn,
-  LogOut,
-  RefreshCw,
-  Link2,
-  ShieldCheck,
-  MailCheck,
-  AlertCircle,
 } from 'lucide-react';
 import { AVATARS } from '../data/themes';
-import {
-  linkCurrentUserWithEmail,
-  linkCurrentUserWithGoogle,
-  mapAuthErrorMessage,
-  resendVerificationEmail,
-} from '../services/authService';
+import { resolveAssetUrl } from '../utils/platform';
 
 interface ProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenSettings: () => void;
   onOpenShop: () => void;
-  onOpenAuth: (mode?: 'login' | 'register') => void;
-  authUser: AppAuthUser | null;
-  syncStatus: 'idle' | 'syncing' | 'synced' | 'offline' | 'error';
-  lastSyncedAt?: string;
-  onSyncNow: () => Promise<void> | void;
-  onLogout: () => Promise<void> | void;
-  onAccountUpdated: (user: AppAuthUser) => Promise<void> | void;
   playerName: string;
   currentAvatar: string;
   unlockedAvatars: string[];
@@ -93,13 +71,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   onOpenSettings,
   onOpenShop,
-  onOpenAuth,
-  authUser,
-  syncStatus,
-  lastSyncedAt,
-  onSyncNow,
-  onLogout,
-  onAccountUpdated,
   playerName,
   currentAvatar,
   unlockedAvatars,
@@ -117,12 +88,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [nameInput, setNameInput] = useState(playerName);
   const [nameSaved, setNameSaved] = useState(false);
   const [photoError, setPhotoError] = useState('');
-  const [accountFeedback, setAccountFeedback] = useState('');
-  const [accountError, setAccountError] = useState('');
-  const [accountBusy, setAccountBusy] = useState(false);
-  const [showLinkEmailForm, setShowLinkEmailForm] = useState(false);
-  const [linkEmail, setLinkEmail] = useState('');
-  const [linkPassword, setLinkPassword] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -130,13 +95,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       setNameInput(playerName || 'Explorador');
       setNameSaved(false);
       setPhotoError('');
-      setAccountError('');
-      setAccountFeedback('');
-      setShowLinkEmailForm(false);
-      setLinkEmail(authUser?.email || '');
-      setLinkPassword('');
     }
-  }, [isOpen, playerName, authUser?.email]);
+  }, [isOpen, playerName]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -152,10 +112,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const ownedAvatars = AVATARS.filter((avatar) => unlockedAvatars.includes(avatar.id));
   const activeAvatar = AVATARS.find((avatar) => avatar.id === currentAvatar) || AVATARS[0];
   const usingCustomPhoto = profilePhotoMode === 'custom' && Boolean(customProfilePhoto);
-
-  const providerIds = authUser?.providerData.map((p) => p.providerId) || [];
-  const hasGoogleLinked = providerIds.includes('google.com');
-  const hasPasswordLinked = providerIds.includes('password');
 
   const handleSaveName = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -183,57 +139,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
   };
 
-  const handleLinkGoogle = async () => {
-    setAccountError('');
-    setAccountFeedback('');
-    setAccountBusy(true);
-    try {
-      const updated = await linkCurrentUserWithGoogle();
-      await onAccountUpdated(updated);
-      setAccountFeedback('Conta Google vinculada com sucesso ao seu perfil.');
-    } catch (err) {
-      setAccountError(mapAuthErrorMessage(err).message);
-    } finally {
-      setAccountBusy(false);
-    }
-  };
-
-  const handleLinkEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAccountError('');
-    setAccountFeedback('');
-    if (linkPassword.length < 6) {
-      setAccountError('A senha deve ter pelo menos 6 caracteres.');
-      return;
-    }
-    setAccountBusy(true);
-    try {
-      const updated = await linkCurrentUserWithEmail(linkEmail, linkPassword);
-      await onAccountUpdated(updated);
-      setShowLinkEmailForm(false);
-      setLinkPassword('');
-      setAccountFeedback('Acesso com e-mail e senha vinculado à sua conta.');
-    } catch (err) {
-      setAccountError(mapAuthErrorMessage(err).message);
-    } finally {
-      setAccountBusy(false);
-    }
-  };
-
-  const handleResendVerification = async () => {
-    setAccountError('');
-    setAccountFeedback('');
-    setAccountBusy(true);
-    try {
-      await resendVerificationEmail();
-      setAccountFeedback('E-mail de verificação enviado! Verifique sua caixa de entrada.');
-    } catch (err) {
-      setAccountError(mapAuthErrorMessage(err).message);
-    } finally {
-      setAccountBusy(false);
-    }
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 backdrop-blur-md animate-fadeIn sm:p-4"
@@ -255,7 +160,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 Meu Perfil
               </h2>
               <p className="text-[10px] font-semibold text-cyan-200/75">
-                {authUser ? 'Conta conectada à nuvem' : 'Modo Convidado (Local)'}
+                Progresso salvo neste dispositivo
               </p>
             </div>
           </div>
@@ -283,203 +188,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         </header>
 
         <div className="relative flex-1 space-y-4 overflow-y-auto p-4 scrollbar-none">
-          {/* Cloud Account & Sync Card */}
-          <section className="rounded-2xl border border-indigo-300/30 bg-slate-900/85 p-3.5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {authUser ? (
-                  syncStatus === 'offline' ? (
-                    <CloudOff className="h-4 w-4 shrink-0 text-amber-300" />
-                  ) : (
-                    <Cloud className="h-4 w-4 shrink-0 text-emerald-300" />
-                  )
-                ) : (
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-300" />
-                )}
-                <div>
-                  <h3 className="text-xs font-black uppercase tracking-wider text-white">
-                    {authUser ? 'Conta na Nuvem' : 'Salvar Progresso na Nuvem'}
-                  </h3>
-                  <p className="text-[10px] text-indigo-100/75">
-                    {authUser
-                      ? authUser.email || `UID: ${authUser.uid.slice(0, 12)}...`
-                      : 'Entre com Google ou E-mail para sincronizar entre celulares.'}
-                  </p>
-                </div>
-              </div>
-
-              {authUser && (
-                <button
-                  type="button"
-                  onClick={() => onSyncNow()}
-                  disabled={syncStatus === 'syncing'}
-                  className="flex shrink-0 items-center gap-1 rounded-lg border border-cyan-300/35 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-black text-cyan-200 transition hover:bg-cyan-500/25 disabled:opacity-50 cursor-pointer"
-                  title="Sincronizar agora"
-                >
-                  <RefreshCw className={`h-3 w-3 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-                  <span>{syncStatus === 'syncing' ? 'Salvando' : 'Sincronizar'}</span>
-                </button>
-              )}
-            </div>
-
-            {authUser ? (
-              <div className="mt-3 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/35 px-3 py-2 text-[10px]">
-                  <span className="text-slate-300">
-                    UID:{' '}
-                    <code className="font-mono text-cyan-200">
-                      {authUser.uid.slice(0, 10)}…{authUser.uid.slice(-4)}
-                    </code>
-                  </span>
-                  <span
-                    className={`font-bold ${
-                      syncStatus === 'error'
-                        ? 'text-rose-300'
-                        : syncStatus === 'offline'
-                        ? 'text-amber-300'
-                        : 'text-emerald-300'
-                    }`}
-                  >
-                    {syncStatus === 'syncing'
-                      ? 'Sincronizando...'
-                      : syncStatus === 'offline'
-                      ? 'Modo offline (fila local ativa)'
-                      : syncStatus === 'error'
-                      ? 'Atenção na sincronização'
-                      : lastSyncedAt
-                      ? `Salvo ${new Date(lastSyncedAt).toLocaleTimeString('pt-BR', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}`
-                      : 'Sincronizado'}
-                  </span>
-                </div>
-
-                {authUser.email && !authUser.emailVerified && hasPasswordLinked && (
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[10px] text-amber-100">
-                    <span className="flex items-center gap-1.5">
-                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                      E-mail ainda não verificado
-                    </span>
-                    <button
-                      type="button"
-                      disabled={accountBusy}
-                      onClick={handleResendVerification}
-                      className="shrink-0 font-black text-amber-300 hover:underline cursor-pointer"
-                    >
-                      Reenviar link
-                    </button>
-                  </div>
-                )}
-
-                {authUser.emailVerified && (
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300">
-                    <MailCheck className="h-3.5 w-3.5" />
-                    <span>E-mail verificado</span>
-                  </div>
-                )}
-
-                {accountError && (
-                  <p className="rounded-lg bg-rose-500/20 px-2.5 py-1.5 text-[11px] font-medium text-rose-200">
-                    {accountError}
-                  </p>
-                )}
-                {accountFeedback && (
-                  <p className="rounded-lg bg-emerald-500/20 px-2.5 py-1.5 text-[11px] font-medium text-emerald-200">
-                    {accountFeedback}
-                  </p>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  {!hasGoogleLinked && (
-                    <button
-                      type="button"
-                      disabled={accountBusy}
-                      onClick={handleLinkGoogle}
-                      className="flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-black text-white hover:bg-white/20 disabled:opacity-50 cursor-pointer"
-                    >
-                      <Link2 className="h-3.5 w-3.5 text-cyan-300" />
-                      <span>Vincular Google</span>
-                    </button>
-                  )}
-                  {!hasPasswordLinked && (
-                    <button
-                      type="button"
-                      disabled={accountBusy}
-                      onClick={() => setShowLinkEmailForm((v) => !v)}
-                      className="flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-black text-white hover:bg-white/20 disabled:opacity-50 cursor-pointer"
-                    >
-                      <Link2 className="h-3.5 w-3.5 text-amber-300" />
-                      <span>Vincular E-mail/Senha</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={accountBusy}
-                    onClick={onLogout}
-                    className="ml-auto flex items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/15 px-3 py-1.5 text-[10px] font-black text-rose-200 hover:bg-rose-500/25 disabled:opacity-50 cursor-pointer"
-                  >
-                    <LogOut className="h-3.5 w-3.5" />
-                    <span>Sair da conta</span>
-                  </button>
-                </div>
-
-                {showLinkEmailForm && !hasPasswordLinked && (
-                  <form
-                    onSubmit={handleLinkEmail}
-                    className="space-y-2 rounded-xl border border-amber-300/30 bg-black/35 p-3"
-                  >
-                    <p className="text-[10px] font-bold text-amber-200">
-                      Adicione login com senha à mesma conta:
-                    </p>
-                    <input
-                      type="email"
-                      required
-                      value={linkEmail}
-                      onChange={(e) => setLinkEmail(e.target.value)}
-                      placeholder="E-mail"
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white focus:border-amber-300 focus:outline-none"
-                    />
-                    <input
-                      type="password"
-                      required
-                      minLength={6}
-                      value={linkPassword}
-                      onChange={(e) => setLinkPassword(e.target.value)}
-                      placeholder="Nova senha (mín. 6 caracteres)"
-                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white focus:border-amber-300 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={accountBusy}
-                      className="w-full rounded-lg bg-amber-400 py-1.5 text-xs font-black text-slate-950 hover:brightness-110 disabled:opacity-50 cursor-pointer"
-                    >
-                      Confirmar Vinculação
-                    </button>
-                  </form>
-                )}
-              </div>
-            ) : (
-              <div className="mt-3 flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('login')}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-3 py-2 text-xs font-black text-slate-950 shadow-md transition hover:brightness-110 active:scale-95 cursor-pointer"
-                >
-                  <LogIn className="h-4 w-4" />
-                  <span>Entrar / Google</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenAuth('register')}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-cyan-300/40 bg-cyan-500/20 px-3 py-2 text-xs font-black text-cyan-100 transition hover:bg-cyan-500/30 active:scale-95 cursor-pointer"
-                >
-                  <span>Criar Conta</span>
-                </button>
-              </div>
-            )}
-          </section>
-
           {/* Active Profile Card */}
           <section className="rounded-2xl border border-cyan-300/25 bg-slate-900/75 p-4">
             <div className="flex flex-col items-center text-center">
@@ -498,7 +206,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       aria-label={activeAvatar.name}
                       className="h-full w-full bg-no-repeat"
                       style={{
-                        backgroundImage: `url(${activeAvatar.imagePath})`,
+                        backgroundImage: `url(${resolveAssetUrl(activeAvatar.imagePath)})`,
                         backgroundSize: '500% 400%',
                         backgroundPosition: `${(activeAvatar.imageIndex % 5) * 25}% ${
                           Math.floor(activeAvatar.imageIndex / 5) * (100 / 3)
@@ -660,7 +368,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         aria-label={avatar.name}
                         className="h-full w-full bg-no-repeat"
                         style={{
-                          backgroundImage: `url(${avatar.imagePath})`,
+                          backgroundImage: `url(${resolveAssetUrl(avatar.imagePath)})`,
                           backgroundSize: '500% 400%',
                           backgroundPosition: `${(avatar.imageIndex % 5) * 25}% ${
                             Math.floor(avatar.imageIndex / 5) * (100 / 3)

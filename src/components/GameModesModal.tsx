@@ -159,10 +159,7 @@ export const GameModesModal: React.FC<GameModesModalProps> = ({
               </div>
               <div className="text-right">
                 <div className="font-display font-black text-xs text-amber-300 font-mono">
-                  {activeMode.consumableItem.priceBRL}
-                </div>
-                <div className="text-[9px] text-white/50">
-                  ({activeMode.consumableItem.coinsCost} moedas)
+                  {activeMode.consumableItem.coinsCost} moedas
                 </div>
               </div>
             </div>

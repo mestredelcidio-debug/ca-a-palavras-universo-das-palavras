@@ -6,12 +6,16 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
+    "build:web": "vite build",
+    "build:poki": "vite build --mode poki",
+    "build:android": "vite build --mode android",
     "start": "node server.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist dist-poki server.js",
     "lint": "tsc --noEmit",
     "lint:rules": "echo 'Firestore rules removed; Supabase RLS is managed in Supabase migrations.'",
-    "test:campaign": "tsx scripts/validate-campaign.ts"
+    "test:campaign": "tsx scripts/validate-campaign.ts",
+    "test:poki": "tsx scripts/verify-poki.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",

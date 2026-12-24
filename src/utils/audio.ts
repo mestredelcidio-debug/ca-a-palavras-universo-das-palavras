@@ -4,9 +4,28 @@
  */
 
 let audioCtx: AudioContext | null = null;
+let suspendedForAd = false;
+
+export function isAudioSuspendedForAd(): boolean {
+  return suspendedForAd;
+}
+
+export function setAudioSuspendedForAd(suspended: boolean): void {
+  suspendedForAd = suspended;
+  if (!audioCtx) return;
+  try {
+    if (suspended && audioCtx.state === 'running') {
+      void audioCtx.suspend().catch(() => {});
+    } else if (!suspended && audioCtx.state === 'suspended') {
+      void audioCtx.resume().catch(() => {});
+    }
+  } catch {
+    // Ignore browser autoplay/state errors during ad transitions.
+  }
+}
 
 function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined') return null;
+  if (typeof window === 'undefined' || suspendedForAd) return null;
   if (!audioCtx) {
     const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (AudioContextClass) {
@@ -14,7 +33,7 @@ function getAudioContext(): AudioContext | null {
     }
   }
   if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume();
+    void audioCtx.resume().catch(() => {});
   }
   return audioCtx;
 }
@@ -161,7 +180,7 @@ export function playWrongThud(soundEnabled = true, volume = 0.5): void {
 }
 
 export function triggerHaptic(enabled = true, type: 'light' | 'medium' | 'heavy' = 'light'): void {
-  if (!enabled) return;
+  if (!enabled || suspendedForAd) return;
   if (typeof window !== 'undefined' && 'vibrate' in navigator) {
     try {
       if (type === 'light') {

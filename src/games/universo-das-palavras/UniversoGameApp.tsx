@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { HomeView } from '../../components/HomeView';
 import { GameView } from '../../components/GameView';
 import { ChaptersView } from '../../components/ChaptersView';
 import { SettingsModal } from '../../components/SettingsModal';
 import { ProfileModal } from '../../components/ProfileModal';
-import { AuthModal } from '../../components/AuthModal';
 import { DailyHubModal } from '../../components/DailyHubModal';
 import { MissionsModal } from '../../components/MissionsModal';
 import { ChapterRewardModal } from '../../components/ChapterRewardModal';
@@ -15,14 +14,11 @@ import { BackgroundSelectorModal } from '../../components/BackgroundSelectorModa
 import { CHAPTERS, ChapterData, getChapterForLevel } from '../../data/chapters';
 import { Difficulty, GameSettings, PuzzleData, UserProfile } from '../../types/game';
 import {
-  DEFAULT_PROFILE,
-  hasAccountBeenMigrated,
   loadClaimedChapters,
   loadGameSettings,
   loadSavedChapterMissionsMap,
   loadSavedGlobalMissions,
   loadUserProfile,
-  markAccountMigrated,
   saveChapterMissionsMap,
   saveClaimedChapters,
   saveGameSettings,
@@ -38,21 +34,10 @@ import { GAME_MODES, GameModeDefinition, ConsumableItem } from '../../data/gameM
 import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
-import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
 import { trackMetaAppEvent, trackMetaAppOpen } from '../../services/metaAppEvents';
 import { AdManager } from '../../services/AdManager';
-import { logoutAccount, subscribeAuthState, type AppAuthUser } from '../../services/authService';
-import {
-  loadCloudPlayerState,
-  mergeLocalAndCloudState,
-  saveCloudPlayerState,
-  type FullPlayerState,
-} from '../../services/cloudSyncService';
-import {
-  restoreVerifiedPurchases,
-  subscribePendingPurchases,
-  type VerifiedPurchaseGrant,
-} from '../../services/BillingService';
+import { isPokiWeb, shouldUseAdMob } from '../../utils/platform';
+import { pokiService } from '../../services/pokiService';
 
 const MAX_CAMPAIGN_LEVEL = 456;
 
@@ -62,6 +47,7 @@ export const UniversoGameApp: React.FC = () => {
   useEffect(() => {
     trackMetaAppOpen();
   }, []);
+
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
   const [globalMissions, setGlobalMissions] = useState<Mission[]>(() => loadSavedGlobalMissions());
   const [chapterMissionsMap, setChapterMissionsMap] = useState<Record<number, Mission[]>>(() =>
@@ -69,23 +55,41 @@ export const UniversoGameApp: React.FC = () => {
   );
   const [claimedChapters, setClaimedChapters] = useState<number[]>(() => loadClaimedChapters());
 
-  // Supabase Authentication & Cloud Sync State
-  const [authUser, setAuthUser] = useState<AppAuthUser | null>(null);
-  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'offline' | 'error'>(
-    'idle'
-  );
-  const [showAuth, setShowAuth] = useState<boolean>(false);
-  const [authDefaultMode, setAuthDefaultMode] = useState<'login' | 'register'>('login');
-
   // Navigation tab: 'home' | 'game' | 'chapters' | 'shop'
   const [currentTab, setCurrentTab] = useState<'home' | 'game' | 'chapters' | 'shop'>('home');
+  const [isAdPaused, setIsAdPaused] = useState<boolean>(false);
+  const [isGameViewActive, setIsGameViewActive] = useState<boolean>(true);
+  const pokiEnabled = isPokiWeb();
+  const adMobEnabled = shouldUseAdMob();
 
   useEffect(() => {
+    if (!pokiEnabled) return;
+    const unsubscribePause = pokiService.subscribeAdPause((paused) => {
+      setIsAdPaused(paused);
+    });
+    let cancelled = false;
+    void pokiService.init().finally(() => {
+      if (!cancelled) {
+        pokiService.gameLoadingFinished();
+      }
+    });
+    return () => {
+      cancelled = true;
+      unsubscribePause();
+      pokiService.gameplayStop();
+    };
+  }, [pokiEnabled]);
+
+  useEffect(() => {
+    if (!adMobEnabled) return;
     const ads = AdManager.getInstance();
     if (currentTab === 'home') void ads.loadBanner();
     else void ads.hideBanner();
-    return () => { void ads.hideBanner(); };
-  }, [currentTab]);
+    return () => {
+      void ads.hideBanner();
+    };
+  }, [adMobEnabled, currentTab]);
+
   const [activeLevel, setActiveLevel] = useState<number>(profile.currentLevel || 1);
   const [gameSessionId, setGameSessionId] = useState<number>(0);
   const [activeSelectedLevel, setActiveSelectedLevel] = useState<number>(profile.currentLevel || 1);
@@ -118,209 +122,6 @@ export const UniversoGameApp: React.FC = () => {
   const [showBackgroundSelector, setShowBackgroundSelector] = useState<boolean>(false);
   const [newChapterRewardModal, setNewChapterRewardModal] = useState<ChapterData | null>(null);
 
-  // Track latest full state in refs for async sync & pending purchase callbacks
-  const latestStateRef = useRef<FullPlayerState>({
-    profile,
-    settings,
-    globalMissions,
-    chapterMissionsMap,
-    claimedChapters,
-  });
-  latestStateRef.current = {
-    profile,
-    settings,
-    globalMissions,
-    chapterMissionsMap,
-    claimedChapters,
-  };
-
-  const hydratedUidRef = useRef<string | null>(null);
-  const hydratingUidRef = useRef<string | null>(null);
-  const cloudExistsRef = useRef<boolean>(false);
-  const existingCloudPremiumRef = useRef<{ themes: string[]; avatars: string[] }>({
-    themes: [],
-    avatars: [],
-  });
-  const authUserRef = useRef<AppAuthUser | null>(authUser);
-  const restoredUidRef = useRef<string | null>(null);
-  authUserRef.current = authUser;
-
-  const hydrateUserFromCloud = useCallback(async (user: AppAuthUser) => {
-    // Prevent the Auth listener and the modal callback from hydrating the same UID concurrently.
-    if (hydratingUidRef.current === user.uid || hydratedUidRef.current === user.uid) return;
-    hydratingUidRef.current = user.uid;
-    setSyncStatus('syncing');
-    try {
-      const localSnapshot = latestStateRef.current;
-      // On the first Supabase sign-in, preserve local progress left by the previous
-      // Firebase account as well as true guest progress. Premium purchases are still
-      // re-verified with Google Play before being restored.
-      const isUnmigratedGuest =
-        localSnapshot.profile.uid !== user.uid && !hasAccountBeenMigrated(user.uid);
-
-      const cloudResult = await loadCloudPlayerState(user.uid, localSnapshot.profile);
-      cloudExistsRef.current = cloudResult.existsInCloud;
-
-      if (cloudResult.cloudState) {
-        existingCloudPremiumRef.current = {
-          themes: (cloudResult.cloudState.profile.unlockedThemes || []).filter((id) =>
-            PREMIUM_THEME_IDS.includes(id)
-          ),
-          avatars: (cloudResult.cloudState.profile.unlockedAvatars || []).filter((id) =>
-            PREMIUM_AVATAR_IDS.includes(id)
-          ),
-        };
-      } else {
-        existingCloudPremiumRef.current = { themes: [], avatars: [] };
-      }
-
-      const providerLabel = user.providerData?.map((p) => p.providerId).join(',') || 'password';
-      const { merged, needsCloudWrite } = mergeLocalAndCloudState(
-        localSnapshot,
-        cloudResult.cloudState,
-        {
-          uid: user.uid,
-          email: user.email,
-          authProvider: providerLabel,
-          photoUrl: user.photoURL,
-          isUnmigratedGuest,
-        }
-      );
-
-      setProfile(merged.profile);
-      setSettings(merged.settings);
-      setGlobalMissions(merged.globalMissions);
-      setChapterMissionsMap(merged.chapterMissionsMap);
-      setClaimedChapters(merged.claimedChapters);
-
-      hydratedUidRef.current = user.uid;
-
-      if (needsCloudWrite || !cloudResult.existsInCloud) {
-        await saveCloudPlayerState(user, merged, {
-          isCreate: !cloudResult.existsInCloud,
-          existingCloudThemes: existingCloudPremiumRef.current.themes,
-          existingCloudAvatars: existingCloudPremiumRef.current.avatars,
-        });
-        cloudExistsRef.current = true;
-      }
-
-      markAccountMigrated(user.uid);
-      setProfile((prev) => ({ ...prev, lastSyncedAt: new Date().toISOString() }));
-      setSyncStatus(cloudResult.fromCache && !navigator.onLine ? 'offline' : 'synced');
-    } catch (err) {
-      console.error('Erro ao hidratar perfil da nuvem:', err);
-      // Do not mark the account hydrated after a failed read/write. Otherwise the
-      // autosync path can write an incomplete local profile over an existing cloud account.
-      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
-    } finally {
-      if (hydratingUidRef.current === user.uid) hydratingUidRef.current = null;
-    }
-  }, []);
-
-  const syncNow = useCallback(async () => {
-    const user = authUserRef.current;
-    if (!user) return;
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setSyncStatus('offline');
-      return;
-    }
-    setSyncStatus('syncing');
-    try {
-      await saveCloudPlayerState(user, latestStateRef.current, {
-        isCreate: !cloudExistsRef.current,
-        existingCloudThemes: existingCloudPremiumRef.current.themes,
-        existingCloudAvatars: existingCloudPremiumRef.current.avatars,
-      });
-      cloudExistsRef.current = true;
-      markAccountMigrated(user.uid);
-      setProfile((prev) => ({ ...prev, lastSyncedAt: new Date().toISOString() }));
-      setSyncStatus('synced');
-    } catch (err) {
-      console.error('Erro ao sincronizar na nuvem:', err);
-      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
-    }
-  }, []);
-
-  // Listen for Supabase Auth state across reloads and app restarts
-  useEffect(() => {
-    const unsubscribe = subscribeAuthState((user) => {
-      setAuthUser(user);
-      if (user) {
-        void hydrateUserFromCloud(user);
-      } else {
-        hydratedUidRef.current = null;
-        cloudExistsRef.current = false;
-        existingCloudPremiumRef.current = { themes: [], avatars: [] };
-        setSyncStatus('idle');
-      }
-    });
-    return () => unsubscribe();
-  }, [hydrateUserFromCloud]);
-
-  // Apply backend-verified Google Play Billing entitlements
-  const applyVerifiedBillingGrant = useCallback((grant: VerifiedPurchaseGrant) => {
-    if (grant.themeIds.length > 0) {
-      existingCloudPremiumRef.current.themes = Array.from(
-        new Set([...existingCloudPremiumRef.current.themes, ...grant.themeIds])
-      );
-    }
-    if (grant.avatarIds.length > 0) {
-      existingCloudPremiumRef.current.avatars = Array.from(
-        new Set([...existingCloudPremiumRef.current.avatars, ...grant.avatarIds])
-      );
-    }
-
-    setProfile((prev) => {
-      const nextOwned = { ...(prev.ownedShopItems || {}) };
-      for (const bonus of grant.bonusItems) {
-        nextOwned[bonus.itemId] = (nextOwned[bonus.itemId] || 0) + bonus.quantity;
-      }
-
-      return touchProfileTimestamp({
-        ...prev,
-        coins: prev.coins + (grant.coins || 0),
-        ownedShopItems: nextOwned,
-        unlockedAvatars: Array.from(
-          new Set([...(prev.unlockedAvatars || ['capivara']), ...grant.avatarIds])
-        ),
-        unlockedThemes: Array.from(
-          new Set([...(prev.unlockedThemes || ['tropical']), ...grant.themeIds])
-        ),
-      });
-    });
-  }, []);
-
-  // Restore verified purchases automatically after the player's cloud profile is loaded.
-  // The Supabase purchase ledger makes repeated checks idempotent and prevents double-crediting coin packs.
-  useEffect(() => {
-    if (!authUser || syncStatus !== 'synced' || restoredUidRef.current === authUser.uid) return;
-    restoredUidRef.current = authUser.uid;
-    let active = true;
-    void restoreVerifiedPurchases(authUser.uid).then((result) => {
-      if (!active) return;
-      if (result.status === 'success') {
-        result.grants.forEach((grant) => applyVerifiedBillingGrant(grant));
-      } else if (result.status === 'error') {
-        console.warn('Restauração automática de compras não concluída:', result.message);
-      }
-    });
-    return () => { active = false; };
-  }, [authUser, syncStatus, applyVerifiedBillingGrant]);
-
-  // Recover pending Play Store transactions automatically (e.g., delayed approvals)
-  useEffect(() => {
-    let cleanup: (() => Promise<void>) | undefined;
-    void subscribePendingPurchases(
-      () => authUserRef.current?.uid,
-      (grant) => applyVerifiedBillingGrant(grant)
-    ).then((fn) => {
-      cleanup = fn;
-    });
-    return () => {
-      if (cleanup) void cleanup();
-    };
-  }, [applyVerifiedBillingGrant]);
-
   // Persist locally immediately on every change
   useEffect(() => {
     saveUserProfile(profile);
@@ -341,90 +142,6 @@ export const UniversoGameApp: React.FC = () => {
   useEffect(() => {
     saveClaimedChapters(claimedChapters);
   }, [claimedChapters]);
-
-  // Debounced cloud auto-sync whenever connected player state changes
-  useEffect(() => {
-    if (!authUser || hydratedUidRef.current !== authUser.uid) return;
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      setSyncStatus('offline');
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      void syncNow();
-    }, 1400);
-    return () => window.clearTimeout(timer);
-  }, [
-    authUser,
-    profile.coins,
-    profile.currentLevel,
-    profile.completedLevels,
-    profile.playerName,
-    profile.currentAvatar,
-    profile.currentTheme,
-    profile.activeNatureBg,
-    profile.profilePhotoMode,
-    profile.unlockedAvatars,
-    profile.unlockedThemes,
-    profile.ownedShopItems,
-    profile.lastClaimedGiftDate,
-    profile.giftStreakDay,
-    profile.dailyStreak,
-    profile.stats.puzzlesSolved,
-    profile.stats.wordsFound,
-    settings,
-    globalMissions,
-    chapterMissionsMap,
-    claimedChapters,
-    syncNow,
-  ]);
-
-  // Flush sync on reconnect or app backgrounding
-  useEffect(() => {
-    const handleOnline = () => {
-      const user = authUserRef.current;
-      if (!user) return;
-      if (hydratedUidRef.current !== user.uid) void hydrateUserFromCloud(user);
-      else void syncNow();
-    };
-    const handleOffline = () => {
-      if (authUserRef.current) setSyncStatus('offline');
-    };
-    const handleVisibility = () => {
-      if (document.visibilityState === 'hidden' && authUserRef.current) {
-        const user = authUserRef.current;
-        if (hydratedUidRef.current !== user.uid) void hydrateUserFromCloud(user);
-        else void syncNow();
-      }
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [syncNow, hydrateUserFromCloud]);
-
-  const handleLogout = useCallback(async () => {
-    try {
-      await syncNow();
-    } catch {
-      // Proceed with local sign-out cleanly even if offline
-    }
-    await logoutAccount();
-    hydratedUidRef.current = null;
-    restoredUidRef.current = null;
-    cloudExistsRef.current = false;
-    existingCloudPremiumRef.current = { themes: [], avatars: [] };
-    // Detach account wallet so a subsequent user cannot inherit the previous account's coins/unlocks
-    setProfile(touchProfileTimestamp({ ...DEFAULT_PROFILE }));
-    setClaimedChapters([1]);
-    setSyncStatus('idle');
-    setShowProfile(false);
-  }, [syncNow]);
 
   const handleClaimRewardCoins = (amountOrItem: number | string) => {
     const addCoins = typeof amountOrItem === 'number' ? amountOrItem : 100;
@@ -608,12 +325,50 @@ export const UniversoGameApp: React.FC = () => {
 
   const handleNextLevelFromVictory = () => {
     setShowVictory(false);
-    if (activeLevel >= MAX_CAMPAIGN_LEVEL) {
-      setCurrentTab('home');
-      return;
+    const goNext = () => {
+      if (activeLevel >= MAX_CAMPAIGN_LEVEL) {
+        setCurrentTab('home');
+        return;
+      }
+      handlePlayLevel(activeLevel + 1);
+    };
+    if (pokiEnabled) {
+      void pokiService.commercialBreak().finally(goNext);
+    } else {
+      goNext();
     }
-    handlePlayLevel(activeLevel + 1);
   };
+
+  const handleGoHomeFromGame = useCallback(() => {
+    pokiService.gameplayStop();
+    const navigateHome = () => setCurrentTab('home');
+    if (pokiEnabled) {
+      void pokiService.commercialBreak().finally(navigateHome);
+    } else {
+      navigateHome();
+    }
+  }, [pokiEnabled]);
+
+  const anyModalBlockingGameplay =
+    showProfile ||
+    showSettings ||
+    showDaily ||
+    showMissions ||
+    showGameModesModal ||
+    showVictory ||
+    showRewardBoxes ||
+    showFullShop ||
+    showBackgroundSelector ||
+    Boolean(newChapterRewardModal);
+
+  useEffect(() => {
+    if (!pokiEnabled) return;
+    if (currentTab === 'game' && !anyModalBlockingGameplay && !isAdPaused && isGameViewActive) {
+      pokiService.gameplayStart();
+    } else {
+      pokiService.gameplayStop();
+    }
+  }, [pokiEnabled, currentTab, anyModalBlockingGameplay, isAdPaused, isGameViewActive]);
 
   const consumeOwnedShopItem = (itemId: string): boolean => {
     const quantity = profile.ownedShopItems?.[itemId] || 0;
@@ -717,13 +472,6 @@ export const UniversoGameApp: React.FC = () => {
     0
   );
 
-  const hasGuestProgress =
-    !authUser &&
-    (profile.coins > 0 ||
-      (profile.currentLevel || 1) > 1 ||
-      Object.keys(profile.completedLevels || {}).length > 0 ||
-      (profile.stats?.puzzlesSolved || 0) > 0);
-
   const activeBg = getNatureBackgroundById(profile.activeNatureBg || 'floresta');
   // Keep reference to CHAPTERS cleanly
   void CHAPTERS;
@@ -793,13 +541,15 @@ export const UniversoGameApp: React.FC = () => {
             }
             soundEnabled={settings.soundEnabled}
             activeMode={activeGameMode}
-            onGoHome={() => setCurrentTab('home')}
+            onGoHome={handleGoHomeFromGame}
             onOpenProfile={() => setShowProfile(true)}
             onLevelComplete={handleLevelComplete}
             onUseHint={handleUseHint}
             onUseConsumable={handleUseConsumable}
             onUsePowerup={handleUsePowerup}
             ownedItems={profile.ownedShopItems || {}}
+            isPaused={isAdPaused || anyModalBlockingGameplay}
+            onGameplayStateChange={setIsGameViewActive}
           />
         )}
 
@@ -824,25 +574,12 @@ export const UniversoGameApp: React.FC = () => {
         )}
       </div>
 
-      {/* MODAL 0: PLAYER PROFILE + CLOUD ACCOUNT */}
+      {/* MODAL 0: PLAYER PROFILE (LOCAL) */}
       <ProfileModal
         isOpen={showProfile}
         onClose={() => setShowProfile(false)}
         onOpenSettings={() => setShowSettings(true)}
         onOpenShop={() => setShowFullShop(true)}
-        onOpenAuth={(mode = 'login') => {
-          setAuthDefaultMode(mode);
-          setShowAuth(true);
-        }}
-        authUser={authUser}
-        syncStatus={syncStatus}
-        lastSyncedAt={profile.lastSyncedAt}
-        onSyncNow={syncNow}
-        onLogout={handleLogout}
-        onAccountUpdated={async (updatedUser) => {
-          setAuthUser(updatedUser);
-          await hydrateUserFromCloud(updatedUser);
-        }}
         playerName={profile.playerName || 'Explorador'}
         currentAvatar={profile.currentAvatar}
         unlockedAvatars={profile.unlockedAvatars || ['capivara']}
@@ -882,19 +619,6 @@ export const UniversoGameApp: React.FC = () => {
             })
           )
         }
-      />
-
-      {/* MODAL 0.5: AUTHENTICATION (GOOGLE + EMAIL/PASSWORD + RESET + LINKING) */}
-      <AuthModal
-        isOpen={showAuth}
-        onClose={() => setShowAuth(false)}
-        defaultMode={authDefaultMode}
-        initialPlayerName={profile.playerName}
-        hasGuestProgress={hasGuestProgress}
-        onAuthenticated={async (user) => {
-          setAuthUser(user);
-          await hydrateUserFromCloud(user);
-        }}
       />
 
       {/* MODAL 1: SETTINGS */}
@@ -987,18 +711,22 @@ export const UniversoGameApp: React.FC = () => {
         onNextLevel={handleNextLevelFromVictory}
         onReplay={() => {
           setShowVictory(false);
-          handlePlayLevel(activeLevel);
+          if (pokiEnabled) {
+            void pokiService.commercialBreak().finally(() => handlePlayLevel(activeLevel));
+          } else {
+            handlePlayLevel(activeLevel);
+          }
         }}
       />
 
-      {/* MODAL 6: 5 CAIXAS DE RECOMPENSA */}
+      {/* MODAL 6: CAIXAS DE RECOMPENSA */}
       <RewardBoxesModal
         isOpen={showRewardBoxes}
         onClose={() => setShowRewardBoxes(false)}
         onClaimCoins={handleClaimRewardCoins}
       />
 
-      {/* MODAL 7: FULL SHOP + GOOGLE PLAY BILLING */}
+      {/* MODAL 7: LOJA DE MOEDAS DO JOGO */}
       <FullShopModal
         isOpen={showFullShop}
         onClose={() => setShowFullShop(false)}
@@ -1008,19 +736,7 @@ export const UniversoGameApp: React.FC = () => {
         unlockedAvatars={profile.unlockedAvatars || []}
         currentTheme={profile.currentTheme}
         currentAvatar={profile.currentAvatar}
-        authUid={authUser?.uid}
-        onOpenAuth={() => {
-          setAuthDefaultMode('login');
-          setShowAuth(true);
-        }}
-        onBillingGrant={applyVerifiedBillingGrant}
         onPurchase={(item) => {
-          if (
-            (item.category === 'theme' && PREMIUM_THEME_IDS.includes(item.id)) ||
-            (item.category === 'avatar' && PREMIUM_AVATAR_IDS.includes(item.id))
-          ) {
-            return;
-          }
           if (profile.coins < item.cost) return;
           setProfile((prev) => {
             if (prev.coins < item.cost) return prev;

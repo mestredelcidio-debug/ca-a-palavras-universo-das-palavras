@@ -1,14 +1,50 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
-export default defineConfig(() => {
+const POKI_SDK_SCRIPT_TAG =
+  '<script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script>';
+
+function pokiHtmlTransformPlugin(isPokiBuild: boolean): Plugin {
   return {
-    plugins: [react(), tailwindcss()],
+    name: 'poki-html-transform',
+    transformIndexHtml(html) {
+      if (!isPokiBuild) return html;
+      // Poki strictly forbids third-party ad networks (remove Adcash aclib.js).
+      const withoutThirdPartyAds = html.replace(
+        /\s*<script[^>]*id=["']aclib["'][^>]*><\/script>\s*/i,
+        '\n    '
+      );
+      if (withoutThirdPartyAds.includes('game-cdn.poki.com/scripts/v2/poki-sdk.js')) {
+        return withoutThirdPartyAds;
+      }
+      return withoutThirdPartyAds.replace(
+        '</head>',
+        `    ${POKI_SDK_SCRIPT_TAG}\n  </head>`
+      );
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const isPokiBuild = mode === 'poki';
+  const isAndroidBuild = mode === 'android';
+  const platformTarget = isPokiBuild ? 'poki' : isAndroidBuild ? 'android' : 'web';
+
+  return {
+    base: isPokiBuild ? './' : '/',
+    plugins: [react(), tailwindcss(), pokiHtmlTransformPlugin(isPokiBuild)],
+    define: {
+      'import.meta.env.VITE_PLATFORM_TARGET': JSON.stringify(platformTarget),
+    },
+    build: {
+      outDir: isPokiBuild ? 'dist-poki' : 'dist',
+      emptyOutDir: true,
+    },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

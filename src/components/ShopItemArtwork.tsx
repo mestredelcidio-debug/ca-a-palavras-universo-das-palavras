@@ -1,4 +1,5 @@
 import React from 'react';
+import { resolveAssetUrl } from '../utils/platform';
 
 import shopHeroImg from '../assets/images/shop_cosmic_hero_1797202984975.jpg';
 import cosmicWandImg from '../assets/images/item_cosmic_wand_1797202984629.jpg';
@@ -359,7 +360,7 @@ export const ShopItemArtwork: React.FC<ShopItemArtworkProps> = ({
         aria-label={name}
         className="h-full w-full bg-no-repeat"
         style={{
-          backgroundImage: `url(${imagePath})`,
+          backgroundImage: `url(${resolveAssetUrl(imagePath)})`,
           backgroundSize: '500% 400%',
           backgroundPosition: `${(imageIndex % 5) * 25}% ${Math.floor(imageIndex / 5) * (100 / 3)}%`,
         }}

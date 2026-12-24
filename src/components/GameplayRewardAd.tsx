@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Coins, Play, ShieldCheck } from 'lucide-react';
 import { AdManager } from '../services/AdManager';
+import { pokiService } from '../services/pokiService';
+import { isPokiWeb } from '../utils/platform';
 
 const DAILY_LIMIT = 3;
 const DAILY_REWARD = 200;
@@ -31,7 +33,8 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const adManager = AdManager.getInstance();
-  const available = adManager.isRewardedAvailable();
+  const pokiEnabled = isPokiWeb();
+  const available = pokiEnabled ? pokiService.isActivePlatform() : adManager.isRewardedAvailable();
   const limitReached = claims >= DAILY_LIMIT;
 
   useEffect(() => {
@@ -45,14 +48,24 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
     setLoading(true);
     setMessage('');
     try {
-      const result = await adManager.showRewarded('rewarded_coins');
+      const result = pokiEnabled
+        ? await pokiService.rewardedBreak()
+        : await adManager.showRewarded('rewarded_coins');
       if (!result.rewarded) {
-        setMessage('O vídeo não foi concluído. Nenhuma moeda foi adicionada.');
+        setMessage(
+          pokiEnabled && 'available' in result && !result.available
+            ? 'Anúncio indisponível no momento (verifique bloqueadores de anúncio).'
+            : 'O vídeo não foi concluído. Nenhuma moeda foi adicionada.'
+        );
         return;
       }
 
       const nextClaims = claims + 1;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: getTodayKey(), claims: nextClaims }));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ date: getTodayKey(), claims: nextClaims }));
+      } catch {
+        // Ignore storage quota issues.
+      }
       setClaims(nextClaims);
       onReward(DAILY_REWARD);
       setMessage('Recompensa confirmada: 200 moedas adicionadas!');
@@ -69,7 +82,7 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
         type="button"
         onClick={handleWatchAd}
         disabled={!available || loading || limitReached}
-        className="w-full min-h-11 rounded-xl border border-amber-300/50 bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 px-3 py-2 text-left text-white shadow-lg flex items-center gap-3 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full min-h-11 rounded-xl border border-amber-300/50 bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 px-3 py-2 text-left text-white shadow-lg flex items-center gap-3 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
       >
         <span className="h-8 w-8 shrink-0 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center">
           {loading ? <span className="animate-spin">◌</span> : <Play className="h-4 w-4 fill-current" />}

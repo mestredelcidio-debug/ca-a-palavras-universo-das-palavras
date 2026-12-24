@@ -41,6 +41,7 @@ import { ChapterData } from '../data/chapters';
 import { Mission } from '../data/missions';
 import { GAME_MODES, GameModeDefinition } from '../data/gameModes';
 import { AVATARS } from '../data/themes';
+import { isPokiWeb, resolveAssetUrl } from '../utils/platform';
 
 interface HomeViewProps {
   currentLevel: number;
@@ -168,7 +169,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       aria-label={activeAvatar.name}
                       className="h-full w-full bg-no-repeat"
                       style={{
-                        backgroundImage: `url(${activeAvatar.imagePath})`,
+                        backgroundImage: `url(${resolveAssetUrl(activeAvatar.imagePath)})`,
                         backgroundSize: '500% 400%',
                         backgroundPosition: `${(activeAvatar.imageIndex % 5) * 25}% ${Math.floor(activeAvatar.imageIndex / 5) * (100 / 3)}%`,
                       }}
@@ -496,10 +497,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </div>
                   <div className="text-right">
                     <span className="font-mono font-black text-amber-300">
-                      {selectedMode.consumableItem.priceBRL}
-                    </span>
-                    <span className="text-[9px] text-white/50 block">
-                      ({selectedMode.consumableItem.coinsCost} moedas)
+                      {selectedMode.consumableItem.coinsCost} moedas
                     </span>
                   </div>
                 </div>

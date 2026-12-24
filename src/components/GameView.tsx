@@ -42,6 +42,7 @@ import { playWordFoundChime, playHintSparkle, playLetterTick } from '../utils/au
 import { MatchFooterAd } from './MatchFooterAd';
 import { GameplayRewardAd } from './GameplayRewardAd';
 import { trackMetaAppEvent } from '../services/metaAppEvents';
+import { resolveAssetUrl } from '../utils/platform';
 
 interface GameViewProps {
   levelNumber: number;
@@ -61,6 +62,8 @@ interface GameViewProps {
   customProfilePhoto?: string;
   profilePhotoMode?: 'avatar' | 'custom';
   onAvatarReward: (coins: number) => void;
+  isPaused?: boolean;
+  onGameplayStateChange?: (active: boolean) => void;
 }
 
 export const GameView: React.FC<GameViewProps> = ({
@@ -80,7 +83,9 @@ export const GameView: React.FC<GameViewProps> = ({
   currentAvatar,
   customProfilePhoto,
   profilePhotoMode = 'avatar',
-  onAvatarReward
+  onAvatarReward,
+  isPaused = false,
+  onGameplayStateChange
 }) => {
   const gridSize = puzzle.grid.length;
   const gridData = puzzle.grid;
@@ -108,6 +113,7 @@ export const GameView: React.FC<GameViewProps> = ({
 
   const gridRef = useRef<HTMLDivElement>(null);
   const startTimeRef = useRef<number>(Date.now());
+  const pausedAtRef = useRef<number | null>(null);
 
   // ==========================================
   // TROPICAL PARTY PARTICLES SYSTEM
@@ -228,9 +234,24 @@ export const GameView: React.FC<GameViewProps> = ({
     else if (activeMode?.hasTimer && activeMode?.timeSeconds) setTimeRemaining(activeMode.timeSeconds);
   }, [puzzle, activeMode]);
 
+  // Freeze elapsed timer accounting across pauses (e.g. Poki ad breaks or modals).
+  useEffect(() => {
+    if (isPaused) {
+      if (pausedAtRef.current === null) pausedAtRef.current = Date.now();
+    } else if (pausedAtRef.current !== null) {
+      startTimeRef.current += Date.now() - pausedAtRef.current;
+      pausedAtRef.current = null;
+    }
+  }, [isPaused]);
+
+  // Report gameplay active status for Poki SDK gameplayStart/gameplayStop hooks.
+  useEffect(() => {
+    onGameplayStateChange?.(!isPaused && !defeatModalOpen && !avatarPromptOpen);
+  }, [isPaused, defeatModalOpen, avatarPromptOpen, onGameplayStateChange]);
+
   // Main Timer / Abyss / Chaos Tick
   useEffect(() => {
-    if (defeatModalOpen) return;
+    if (defeatModalOpen || isPaused) return;
 
     const timer = setInterval(() => {
       // Timer-based modes
@@ -284,7 +305,7 @@ export const GameView: React.FC<GameViewProps> = ({
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [activeMode, bombDisarmed, isStabilized, defeatModalOpen]);
+  }, [activeMode, bombDisarmed, isStabilized, defeatModalOpen, isPaused]);
 
   // Vibrant palette for word highlights
   const highlightColors = [
@@ -420,6 +441,7 @@ export const GameView: React.FC<GameViewProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
+    if (isPaused || defeatModalOpen) return;
     const cell = getCellFromCoordinates(e.clientX, e.clientY);
     if (!cell) return;
 
@@ -430,7 +452,7 @@ export const GameView: React.FC<GameViewProps> = ({
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isSelecting || !startCell) return;
+    if (isPaused || defeatModalOpen || !isSelecting || !startCell) return;
     const cell = getCellFromCoordinates(e.clientX, e.clientY);
     if (!cell) return;
 
@@ -854,7 +876,7 @@ export const GameView: React.FC<GameViewProps> = ({
                   aria-label={equippedAvatar.name}
                   className="h-full w-full bg-no-repeat"
                   style={{
-                    backgroundImage: `url(${equippedAvatar.imagePath})`,
+                    backgroundImage: `url(${resolveAssetUrl(equippedAvatar.imagePath)})`,
                     backgroundSize: '500% 400%',
                     backgroundPosition: `${(equippedAvatar.imageIndex % 5) * 25}% ${Math.floor(equippedAvatar.imageIndex / 5) * (100 / 3)}%`,
                   }}
@@ -1210,7 +1232,7 @@ export const GameView: React.FC<GameViewProps> = ({
       </div>
 
       {/* ========================================================================= */}
-      {/* 5. ARSENAL DE FACILIDADES & ITENS DE COMPRA (R$ 2,50 a R$ 4,90) */}
+      {/* 5. ARSENAL DE FACILIDADES & ITENS DE COMPRA (MOEDAS DO JOGO) */}
       {/* ========================================================================= */}
       <div className="w-full max-w-[370px] mx-auto px-2 z-30 flex flex-col gap-1 mt-1 mb-1 shrink-0">
         {/* Status Pills */}
@@ -1230,7 +1252,7 @@ export const GameView: React.FC<GameViewProps> = ({
           )}
         </div>
 
-        {/* Toolbar of 6 In-Game Facility Powerups (R$ 2,50 a R$ 4,90) */}
+        {/* Toolbar of 6 In-Game Facility Powerups (Moedas do Jogo) */}
         <div className="w-full p-1 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-white/20 shadow-xl flex items-center justify-between gap-1">
           {IN_GAME_POWERUPS.map(item => {
             const quantity = ownedItems[item.id] || 0;

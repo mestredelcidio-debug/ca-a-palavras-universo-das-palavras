@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { shouldUseThirdPartyWebAds } from '../utils/platform';
 
 /**
  * Adcash 728x90 Banner (Zone: 12259722)
- * Remains mounted for the duration of the gameplay screen; no forced refresh.
- * Responsive scaled container to fit mobile screens cleanly without clipping.
+ * Rendered strictly on standard Web builds (never on Poki Web or native Android).
  */
 export const MatchFooterAd: React.FC = () => {
+  const enabled = shouldUseThirdPartyWebAds();
   const containerRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.48);
 
   // Compute responsive scale for 728px banner based on container width
   useEffect(() => {
+    if (!enabled) return;
     const updateScale = () => {
       if (containerRef.current) {
         const width = containerRef.current.clientWidth || 360;
@@ -22,7 +24,9 @@ export const MatchFooterAd: React.FC = () => {
     updateScale();
     window.addEventListener('resize', updateScale);
     return () => window.removeEventListener('resize', updateScale);
-  }, []);
+  }, [enabled]);
+
+  if (!enabled) return null;
 
   // Adcash 728x90 banner snippet with zoneId: '12259722'
   const adHtml = `<!DOCTYPE html>

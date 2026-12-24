@@ -216,11 +216,11 @@ export const ShopView: React.FC<ShopViewProps> = ({
           </div>
         </div>
 
-        {/* SEÇÃO DE FACILIDADES & ITENS INDIVIDUAIS (R$ 2,50 a R$ 4,90) */}
+        {/* SEÇÃO DE FACILIDADES & ITENS INDIVIDUAIS (MOEDAS DO JOGO) */}
         <div className="pt-2">
           <div className="flex items-center justify-between px-1 mb-2">
             <span className="font-display font-black text-xs uppercase tracking-wider text-amber-300">
-              ⚡ ITENS DE JOGO & FACILIDADES (R$ 2,50 A R$ 4,90)
+              ⚡ ITENS DE JOGO & FACILIDADES (MOEDAS)
             </span>
             <span className="text-[10px] text-white/60">Uso na hora do jogo</span>
           </div>
@@ -241,7 +241,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 onClick={() => onClaimOffer(200)}
                 className="w-full py-1.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-display font-black text-xs shadow-md active:scale-95 transition-all cursor-pointer text-center"
               >
-                R$ 4,90
+                200 moedas
               </button>
             </div>
 
@@ -260,7 +260,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 onClick={() => onClaimOffer(100)}
                 className="w-full py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-display font-black text-xs shadow-md active:scale-95 transition-all cursor-pointer text-center"
               >
-                R$ 2,50
+                100 moedas
               </button>
             </div>
 
@@ -279,7 +279,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 onClick={() => onClaimOffer(120)}
                 className="w-full py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-display font-black text-xs shadow-md active:scale-95 transition-all cursor-pointer text-center"
               >
-                R$ 2,90
+                120 moedas
               </button>
             </div>
 
@@ -298,7 +298,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 onClick={() => onClaimOffer(150)}
                 className="w-full py-1.5 rounded-xl bg-orange-500 hover:bg-orange-400 text-white font-display font-black text-xs shadow-md active:scale-95 transition-all cursor-pointer text-center"
               >
-                R$ 3,50
+                150 moedas
               </button>
             </div>
           </div>
