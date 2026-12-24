@@ -44,7 +44,6 @@ async function run() {
       audioPaused = suspended;
       events.push(`audio:${suspended ? 'paused' : 'resumed'}`);
     },
-    commercialCooldownMs: 60_000,
     callTimeoutMs: 500,
   });
 
@@ -89,8 +88,8 @@ async function run() {
     'sdk:gameplayStart',
   ]);
 
-  // Cooldown suppresses immediate back-to-back commercialBreak
-  assert.equal(await poki.commercialBreak(), false);
+  // Poki controls ad frequency; no artificial game cooldown blocks a new break.
+  assert.equal(await poki.commercialBreak(), true);
 
   // Rewarded break returns FALSE when player cancels/skips
   rewardOutcome = false;
