@@ -510,10 +510,10 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                           <div className="mb-3">
                             <div className="mb-1 flex items-center justify-between text-[10px] font-bold text-cyan-100/80">
                               <span>Progresso desta sequência</span>
-                              <span>{Math.min(bundle.videosRequired, videoBundleProgress[bundle.id] || 0)}/{bundle.videosRequired} vídeos</span>
+                              <span>{videoBundleProgress[bundle.id]?.videos || 0}/{videoBundleProgress[bundle.id]?.initialClaimed ? bundle.repeatVideosRequired : bundle.firstVideosRequired} vídeos</span>
                             </div>
                             <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                              <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 transition-all" style={{ width: `${Math.min(100, ((videoBundleProgress[bundle.id] || 0) / bundle.videosRequired) * 100)}%` }} />
+                              <div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 transition-all" style={{ width: `${Math.min(100, ((videoBundleProgress[bundle.id]?.videos || 0) / (videoBundleProgress[bundle.id]?.initialClaimed ? bundle.repeatVideosRequired : bundle.firstVideosRequired)) * 100)}%` }} />
                             </div>
                           </div>
                           <div className="flex gap-2">
@@ -532,7 +532,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                               className="flex-1 rounded-xl border border-cyan-200/40 bg-gradient-to-r from-cyan-700 to-indigo-700 px-2 py-2.5 text-[10px] font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               <Play size={12} className="mr-1 inline fill-current" />
-                              {claimingVideoBundle === bundle.id ? 'AGUARDE...' : `ASSISTIR VÍDEO ${Math.min(bundle.videosRequired, (videoBundleProgress[bundle.id] || 0) + 1)}/${bundle.videosRequired}`}
+                              {claimingVideoBundle === bundle.id ? 'AGUARDE...' : `ASSISTIR VÍDEO ${(videoBundleProgress[bundle.id]?.videos || 0) + 1}/${videoBundleProgress[bundle.id]?.initialClaimed ? bundle.repeatVideosRequired : bundle.firstVideosRequired}`}
                             </button>
                           </div>
                         </article>
