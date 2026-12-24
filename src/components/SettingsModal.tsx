@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Volume2, FileText, HelpCircle, Globe, Check, ArrowLeft, LogOut, Mail, ExternalLink } from 'lucide-react';
 import { GameSettings } from '../types/game';
 import { SUPPORTED_LANGUAGES, getTranslation } from '../data/translations';
+import { openPokiExternalLink } from '../services/pokiSdk';
 
 interface SettingsModalProps {
   isOpen: boolean;
