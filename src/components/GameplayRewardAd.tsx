@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Coins, Play, ShieldCheck } from 'lucide-react';
 import { AdManager } from '../services/AdManager';
-import { pokiService } from '../services/pokiService';
-import { isPokiWeb } from '../utils/platform';
+import { playgamaService } from '../services/playgamaService';
+import { isPlaygamaWeb } from '../utils/platform';
 
 const DAILY_LIMIT = 3;
 const DAILY_REWARD = 200;
@@ -42,8 +42,8 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const adManager = AdManager.getInstance();
-  const pokiEnabled = isPokiWeb();
-  const available = pokiEnabled ? pokiService.isActivePlatform() : adManager.isRewardedAvailable();
+  const playgamaEnabled = isPlaygamaWeb();
+  const available = playgamaEnabled ? playgamaService.isActivePlatform() : adManager.isRewardedAvailable();
   const limitReached = claims >= DAILY_LIMIT;
 
   useEffect(() => {
@@ -57,12 +57,12 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
     setLoading(true);
     setMessage('');
     try {
-      const result = pokiEnabled
-        ? await pokiService.rewardedBreak()
+      const result = playgamaEnabled
+        ? await playgamaService.rewardedBreak()
         : await adManager.showRewarded('rewarded_coins');
       if (!result.rewarded) {
         setMessage(
-          pokiEnabled && 'available' in result && !result.available
+          playgamaEnabled && 'available' in result && !result.available
             ? 'Anúncio indisponível no momento (verifique bloqueadores de anúncio).'
             : 'O vídeo não foi concluído. Nenhuma moeda foi adicionada.'
         );
