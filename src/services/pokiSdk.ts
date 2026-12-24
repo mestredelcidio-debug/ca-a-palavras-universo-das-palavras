@@ -5,7 +5,7 @@ type PokiSdkApi = {
   gameLoadingFinished?: () => void;
   gameplayStart?: () => void;
   gameplayStop?: () => void;
-  commercialBreak?: () => Promise<void>;
+  commercialBreak?: (beforeAd?: () => void) => Promise<void>;
   rewardedBreak?: (beforeAd?: () => void) => Promise<boolean>;
   openExternalLink?: (url: string) => void;
 };
