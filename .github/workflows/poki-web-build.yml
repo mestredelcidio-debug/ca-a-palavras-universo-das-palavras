@@ -1,0 +1,26 @@
+name: Poki Web Build
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [poki/web-ready-build]
+
+jobs:
+  validate-poki-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npm run lint
+      - name: Validate campaign content
+        run: npm run test:campaign
+      - name: Build Poki web version
+        run: npm run build:poki
