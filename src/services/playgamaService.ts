@@ -173,7 +173,8 @@ export class PlaygamaService {
   }
 
   private waitForAd(kind: 'interstitial' | 'rewarded'): Promise<boolean> {
-    if (!this.bridge) return Promise.resolve(false);
+    const bridge = this.bridge;
+    if (!bridge) return Promise.resolve(false);
     const eventName = kind === 'interstitial'
       ? 'interstitial_state_changed'
       : 'rewarded_state_changed';
@@ -187,7 +188,7 @@ export class PlaygamaService {
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
-        this.bridge?.off(eventName, stateListener);
+        bridge.off(eventName, stateListener);
         resolve(result);
       };
 
@@ -198,14 +199,14 @@ export class PlaygamaService {
         }
       };
 
-      this.bridge.on(eventName, stateListener);
+      bridge.on(eventName, stateListener);
       timer = setTimeout(() => finish(kind === 'rewarded' && rewarded), AD_TIMEOUT_MS);
 
       try {
         if (kind === 'interstitial') {
-          this.bridge.advertisement.showInterstitial();
+          bridge.advertisement.showInterstitial();
         } else {
-          this.bridge.advertisement.showRewarded();
+          bridge.advertisement.showRewarded();
         }
       } catch {
         finish(false);
