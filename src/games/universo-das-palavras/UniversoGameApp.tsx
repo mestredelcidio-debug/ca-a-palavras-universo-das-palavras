@@ -1073,10 +1073,7 @@ export const UniversoGameApp: React.FC = () => {
         currentTheme={profile.currentTheme}
         currentAvatar={profile.currentAvatar}
         authUid={authUser?.uid}
-        onOpenAuth={() => {
-          setAuthDefaultMode('login');
-          setShowAuth(true);
-        }}
+        onOpenAuth={() => {}}
         onBillingGrant={applyVerifiedBillingGrant}
         onPurchase={(item) => {
           if (!POKI_BUILD && (
