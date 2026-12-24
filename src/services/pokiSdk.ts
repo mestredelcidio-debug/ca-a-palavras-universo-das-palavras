@@ -19,6 +19,7 @@ declare global {
 let initPromise: Promise<boolean> | null = null;
 let gameplayActive = false;
 let loadingFinished = false;
+let adPlaying = false;
 
 export function initPokiSdk(): Promise<boolean> {
   if (!initPromise) {
@@ -34,6 +35,10 @@ export function initPokiSdk(): Promise<boolean> {
     })();
   }
   return initPromise;
+}
+
+export function isPokiAdPlaying(): boolean {
+  return adPlaying;
 }
 
 export function pokiGameLoadingFinished(): void {
@@ -56,13 +61,15 @@ export function pokiGameplayStop(): void {
 
 export async function pokiCommercialBreak(): Promise<void> {
   pokiGameplayStop();
+  adPlaying = true;
   suspendGameAudio();
-  try { await window.PokiSDK?.commercialBreak?.(); } catch { /* non-fatal */ }
-  finally { resumeGameAudio(); }
+  try { await window.PokiSDK?.commercialBreak?.(suspendGameAudio); } catch { /* non-fatal */ }
+  finally { resumeGameAudio(); adPlaying = false; }
 }
 
 export async function pokiRewardedBreak(): Promise<boolean> {
   pokiGameplayStop();
+  adPlaying = true;
   suspendGameAudio();
   try {
     return Boolean(await window.PokiSDK?.rewardedBreak?.(suspendGameAudio));
@@ -70,6 +77,7 @@ export async function pokiRewardedBreak(): Promise<boolean> {
     return false;
   } finally {
     resumeGameAudio();
+    adPlaying = false;
   }
 }
 
