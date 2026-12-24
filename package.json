@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit",
     "lint:rules": "echo 'Firestore rules removed; Supabase RLS is managed in Supabase migrations.'",
     "test:campaign": "tsx scripts/validate-campaign.ts",
-    "build:poki": "vite build"
+    "build:poki": "vite build && npm run optimize:poki-assets",
+    "optimize:poki-assets": "node scripts/optimize-poki-assets.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",
@@ -48,6 +49,7 @@
     "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "sharp": "^0.34.3"
   }
 }
