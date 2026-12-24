@@ -32,3 +32,10 @@ jobs:
         run: npm run build:poki
       - name: Validar integração e isolamento da Poki
         run: npm run test:poki
+      - name: Publicar pacote web da Poki como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: universo-das-palavras-poki
+          path: dist-poki/
+          if-no-files-found: error
+          retention-days: 14
