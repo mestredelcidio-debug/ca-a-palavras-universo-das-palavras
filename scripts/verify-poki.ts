@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { PokiService, type PokiSDKApi } from '../src/services/pokiService.ts';
 import { resolveAssetUrl } from '../src/utils/platform.ts';
 
@@ -156,6 +156,13 @@ async function run() {
   // 2. Verify Poki build output (dist-poki/index.html)
   assert.ok(existsSync('dist-poki/index.html'), 'dist-poki/index.html must exist (run npm run build:poki)');
   const pokiHtml = readFileSync('dist-poki/index.html', 'utf8');
+  const pokiJs = readdirSync('dist-poki/assets')
+    .filter((file) => file.endsWith('.js'))
+    .map((file) => readFileSync(`dist-poki/assets/${file}`, 'utf8'))
+    .join('\\n');
+  assert.ok(!pokiJs.includes('acscdn.com'), 'Poki bundle MUST NOT contain Adcash scripts');
+  assert.ok(!pokiJs.includes('ca-app-pub-'), 'Poki bundle MUST NOT contain Google AdMob ad unit IDs');
+  assert.ok(!pokiJs.includes('FacebookLogin'), 'Poki bundle MUST NOT contain native Meta SDK integration');
   assert.ok(
     pokiHtml.includes('https://game-cdn.poki.com/scripts/v2/poki-sdk.js'),
     'Poki build must load official Poki SDK v2'
