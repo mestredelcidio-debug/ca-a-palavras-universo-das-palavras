@@ -39,7 +39,7 @@ import { GameModesModal } from '../../components/GameModesModal';
 import { getNatureBackgroundById } from '../../data/natureBackgrounds';
 import { SHOP_BUNDLES } from '../../data/shopBundles';
 import { PREMIUM_THEME_IDS, PREMIUM_AVATAR_IDS } from '../../data/themes';
-import { initPokiSdk, pokiGameLoadingFinished, pokiGameplayStart, pokiGameplayStop, pokiCommercialBreak, pokiResumeGameplay } from '../../services/pokiSdk';
+import { initPokiSdk, pokiGameLoadingFinished, pokiGameplayStart, pokiGameplayStop, pokiCommercialBreak, pokiResumeGameplay, isPokiAdPlaying } from '../../services/pokiSdk';
 import { logoutAccount, subscribeAuthState, type AppAuthUser } from '../../services/authService';
 import {
   loadCloudPlayerState,
@@ -92,7 +92,12 @@ export const UniversoGameApp: React.FC = () => {
       pokiGameplayInputStartedRef.current = false;
     }
   }, [currentTab]);
-  const handlePokiGameplayInput = () => {
+  const handlePokiGameplayInput = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (isPokiAdPlaying()) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     if (POKI_BUILD && currentTab === 'game' && !pokiInputBlockedRef.current && !pokiGameplayInputStartedRef.current) {
       pokiGameplayInputStartedRef.current = true;
       void pokiResumeGameplay();
@@ -158,6 +163,7 @@ export const UniversoGameApp: React.FC = () => {
       pokiGameplayInputStartedRef.current = false;
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isPokiAdPlaying()) { event.preventDefault(); return; }
       const target = event.target as HTMLElement | null;
       if (target && /INPUT|TEXTAREA|SELECT/.test(target.tagName)) return;
       if (['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', ' '].includes(event.key)) {
