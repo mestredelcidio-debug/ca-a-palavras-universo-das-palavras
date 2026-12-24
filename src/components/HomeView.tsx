@@ -41,7 +41,7 @@ import { ChapterData } from '../data/chapters';
 import { Mission } from '../data/missions';
 import { GAME_MODES, GameModeDefinition } from '../data/gameModes';
 import { AVATARS } from '../data/themes';
-import { isPokiWeb, resolveAssetUrl } from '../utils/platform';
+import { isPlaygamaWeb, resolveAssetUrl } from '../utils/platform';
 
 interface HomeViewProps {
   currentLevel: number;
