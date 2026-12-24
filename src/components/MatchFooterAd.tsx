@@ -1,34 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { shouldUseThirdPartyWebAds, isPokiWeb } from '../utils/platform';
-import { pokiService } from '../services/pokiService';
+import { shouldUseThirdPartyWebAds } from '../utils/platform';
 
 /**
- * Poki: SDK-served in-game display ad in a reserved footer slot.
- * Standard web: existing Adcash banner. Android: AdMob owns its own placement.
+ * Standard web only: Adcash banner.
+ * Poki uses its own SDK video formats and automatic Gamebar Display;
+ * Android uses AdMob in its dedicated native placement.
  */
 export const MatchFooterAd: React.FC = () => {
-  const pokiEnabled = isPokiWeb();
   const thirdPartyWebEnabled = shouldUseThirdPartyWebAds();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [pokiAdRendered, setPokiAdRendered] = useState(false);
   const [scale, setScale] = useState(0.48);
 
-  useEffect(() => {
-    if (!pokiEnabled || !containerRef.current) return;
-    const container = containerRef.current;
-    let mounted = true;
-
-    void pokiService.displayAd(container, '728x90', (hasAd) => {
-      if (mounted) setPokiAdRendered(hasAd);
-    });
-
-    return () => {
-      mounted = false;
-      pokiService.destroyAd(container);
-    };
-  }, [pokiEnabled]);
-
-  // Compute responsive scale for the existing 728px standard-web banner.
   useEffect(() => {
     if (!thirdPartyWebEnabled) return;
     const updateScale = () => {
@@ -43,26 +25,6 @@ export const MatchFooterAd: React.FC = () => {
     window.addEventListener('resize', updateScale);
     return () => window.removeEventListener('resize', updateScale);
   }, [thirdPartyWebEnabled]);
-
-  if (pokiEnabled) {
-    return (
-      <div
-        className="w-full shrink-0 flex items-center justify-center overflow-hidden bg-slate-950/90 px-1 z-30"
-        aria-label="Espaço para anúncio da Poki"
-        style={{
-          height: pokiAdRendered ? '96px' : '0px',
-          minHeight: pokiAdRendered ? '96px' : '0px',
-          transition: 'height 180ms ease',
-        }}
-      >
-        <div
-          ref={containerRef}
-          className="flex w-full items-center justify-center overflow-hidden"
-          style={{ width: '728px', maxWidth: '100%', height: '90px' }}
-        />
-      </div>
-    );
-  }
 
   if (!thirdPartyWebEnabled) return null;
 
