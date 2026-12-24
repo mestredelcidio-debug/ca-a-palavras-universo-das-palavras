@@ -34,7 +34,7 @@ const filesToScan = scanFiles.flatMap((path) => path === 'src' ? collectFiles(pa
 for (const file of filesToScan) {
   const source = readFileSync(file, 'utf8');
   assert.ok(
-    !/PokiSDK|isPokiWeb|pokiService|game-cdn\\.poki\\.com/i.test(source),
+    !/PokiSDK|isPokiWeb|pokiService|game-cdn\.poki\.com/i.test(source),
     `Legacy portal-specific code remains in ${file}`
   );
 }
