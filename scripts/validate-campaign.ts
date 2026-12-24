@@ -220,9 +220,9 @@ const rewardModalSource = readFileSync('src/components/RewardBoxesModal.tsx', 'u
 assert.ok(rewardModalSource.includes('pokiRewardedBreak'), 'Recompensas opcionais devem usar o vídeo recompensado da Poki');
 assert.ok(rewardModalSource.includes('CONTINUAR') && rewardModalSource.includes('Film'), 'A escolha sem anúncio e o ícone de vídeo devem aparecer junto da recompensa');
 assert.ok(!rewardModalSource.includes('DAILY_AD_LIMIT') && !rewardModalSource.includes('setInterval'), 'A frequência de anúncios deve ser controlada pela Poki, sem temporizadores internos');
-const shopSource = readFileSync('src/components/FullShopModal.tsx', 'utf8');
-assert.ok(shopSource.includes('pokiMode ? tabs.filter((tab) => tab.id !== \'moedas\')'), 'A loja Poki não pode exibir pacotes de moeda pagos');
-assert.ok(shopSource.includes('const premiumOnly = !pokiMode && item.premiumOnly === true'), 'Itens especiais devem ser desbloqueáveis com moedas na versão Poki');
+const pokiShopSource = readFileSync('src/components/FullShopModal.tsx', 'utf8');
+assert.ok(pokiShopSource.includes('pokiMode ? tabs.filter((tab) => tab.id !== \'moedas\')'), 'A loja Poki não pode exibir pacotes de moeda pagos');
+assert.ok(pokiShopSource.includes('const premiumOnly = !pokiMode && item.premiumOnly === true'), 'Itens especiais devem ser desbloqueáveis com moedas na versão Poki');
 const htmlSource = readFileSync('index.html', 'utf8');
 assert.ok(htmlSource.includes('https://game-cdn.poki.com/scripts/v2/poki-sdk.js'), 'O SDK oficial da Poki deve estar carregado no HTML');
 assert.ok(!htmlSource.includes('acscdn.com') && !htmlSource.includes('fonts.googleapis.com'), 'A página Poki não pode carregar anúncios ou fontes de terceiros');
