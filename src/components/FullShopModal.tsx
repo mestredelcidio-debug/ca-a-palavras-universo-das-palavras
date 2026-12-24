@@ -49,6 +49,7 @@ interface ShopPurchase {
 
 interface FullShopModalProps {
   isOpen: boolean;
+  pokiMode?: boolean;
   onClose: () => void;
   coins: number;
   ownedItems: Record<string, number>;
@@ -75,6 +76,7 @@ const money = (value: number) => value.toLocaleString('pt-BR');
 
 export const FullShopModal: React.FC<FullShopModalProps> = ({
   isOpen,
+  pokiMode = false,
   onClose,
   coins,
   ownedItems,
@@ -98,7 +100,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   } | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || pokiMode) return;
     setBillingFeedback(null);
     let mounted = true;
     fetchStoreCatalog().then((products) => {
@@ -112,7 +114,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
     return () => {
       mounted = false;
     };
-  }, [isOpen]);
+  }, [isOpen, pokiMode]);
 
   useEffect(() => {
     if (category !== 'moedas' || !highlightedPackId) return;
@@ -319,7 +321,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
         : item.category === 'avatar'
         ? unlockedAvatars.includes(item.id)
         : (ownedItems[purchaseId] || 0) > 0;
-    const premiumOnly = item.premiumOnly === true;
+    const premiumOnly = !pokiMode && item.premiumOnly === true;
     const playProduct = item.playProduct as ReturnType<typeof getBillingProductForTheme>;
     const liveStoreEntry = playProduct ? storeCatalog[playProduct.productId] : undefined;
     const realPriceLabel =
@@ -454,7 +456,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                 Loja Cósmica <span className="text-amber-300">Premium</span>
               </h2>
               <p className="text-[10px] font-semibold tracking-wide text-cyan-100/70 sm:text-xs">
-                Equipamentos com moedas e ofertas reais verificadas na Google Play
+                {pokiMode ? 'Avatares, temas e equipamentos desbloqueados com moedas do jogo' : 'Equipamentos com moedas e ofertas reais verificadas na Google Play'}
               </p>
             </div>
           </div>
@@ -481,7 +483,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
 
         <div className="relative grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[170px_minmax(0,1fr)]">
           <nav className="flex gap-1 overflow-x-auto border-b border-white/10 bg-black/20 p-2 md:flex-col md:gap-2 md:border-b-0 md:border-r md:p-3">
-            {tabs.map((tab) => {
+            {(pokiMode ? tabs.filter((tab) => tab.id !== 'moedas') : tabs).map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
@@ -551,7 +553,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                       Arsenal Cósmico
                     </h3>
                     <p className="mt-1 text-xs text-indigo-100/85 sm:text-sm">
-                      Equipamentos com moedas do jogo ou pacotes completos pela Google Play.
+                      {pokiMode ? 'Desbloqueie equipamentos usando as moedas conquistadas nas missões.' : 'Equipamentos com moedas do jogo ou pacotes completos pela Google Play.'}
                     </p>
                   </div>
                   <div className="h-24 w-40 shrink-0 overflow-hidden rounded-xl border border-cyan-300/40 shadow-[0_0_25px_rgba(34,211,238,.25)] sm:h-28 sm:w-48">
@@ -821,7 +823,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
             <Sparkles size={13} className="text-fuchsia-300" /> Universo das Palavras · Loja Oficial
           </span>
           <span className="hidden sm:inline">
-            Compras vinculadas ao seu UID Firebase e validadas pela Google Play Developer API.
+            {pokiMode ? 'Tudo desbloqueado com moedas conquistadas jogando.' : 'Compras vinculadas à sua conta e validadas pela loja.'}
           </span>
           <button
             type="button"
