@@ -14,13 +14,16 @@ import {
   Rocket,
   Gift,
   ShoppingBag,
+  Play,
 } from 'lucide-react';
 import { IN_GAME_POWERUPS } from '../data/inGamePowerups';
 import { GAME_MODES } from '../data/gameModes';
 import { THEMES, AVATARS } from '../data/themes';
+import { SHOP_BUNDLES, VIDEO_REWARD_BUNDLES } from '../data/shopBundles';
+import { isPokiWeb } from '../utils/platform';
 import { ShopItemArtwork, SHOP_COSMIC_HERO_IMAGE } from './ShopItemArtwork';
 
-type ShopCategory = 'destaques' | 'itens' | 'avatares' | 'temas';
+type ShopCategory = 'destaques' | 'itens' | 'avatares' | 'temas' | 'combos';
 type PurchaseCategory = 'powerup' | 'mode' | 'theme' | 'avatar' | 'bundle';
 
 interface ShopPurchase {
@@ -41,6 +44,7 @@ interface FullShopModalProps {
   currentAvatar: string;
   onPurchase: (item: ShopPurchase) => void;
   onEquip: (category: 'theme' | 'avatar', id: string) => void;
+  onWatchVideoBundle: (bundleId: string) => Promise<boolean>;
 }
 
 const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
@@ -48,6 +52,7 @@ const tabs: { id: ShopCategory; label: string; icon: React.ElementType }[] = [
   { id: 'itens', label: 'Itens', icon: Zap },
   { id: 'avatares', label: 'Avatares', icon: UserRound },
   { id: 'temas', label: 'Temas', icon: Palette },
+  { id: 'combos', label: 'Combos', icon: Gift },
 ];
 
 const money = (value: number) => value.toLocaleString('pt-BR');
@@ -63,8 +68,11 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   currentAvatar,
   onPurchase,
   onEquip,
+  onWatchVideoBundle,
 }) => {
   const [category, setCategory] = useState<ShopCategory>('destaques');
+  const [claimingVideoBundle, setClaimingVideoBundle] = useState<string | null>(null);
+  const [bundleFeedback, setBundleFeedback] = useState('');
 
   if (!isOpen) return null;
 
@@ -180,7 +188,27 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
       ? themes
       : category === 'avatares'
       ? avatars
+      : category === 'combos'
+      ? []
       : featured;
+
+  const handleWatchVideoBundle = async (bundleId: string) => {
+    if (claimingVideoBundle) return;
+    setClaimingVideoBundle(bundleId);
+    setBundleFeedback('');
+    try {
+      const rewarded = await onWatchVideoBundle(bundleId);
+      setBundleFeedback(
+        rewarded
+          ? 'Recompensa confirmada! Os itens foram adicionados ao seu inventário.'
+          : 'O vídeo não foi concluído ou não está disponível. Nenhum item foi entregue.'
+      );
+    } catch {
+      setBundleFeedback('Não foi possível confirmar o vídeo. Nenhum item foi entregue.');
+    } finally {
+      setClaimingVideoBundle(null);
+    }
+  };
 
   const renderItem = (item: any) => {
     const purchaseId = item.linkedId || item.id;
@@ -396,9 +424,92 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleItems.map(renderItem)}
-            </div>
+            {category !== 'combos' ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {visibleItems.map(renderItem)}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                <section>
+                  <div className="mb-3">
+                    <h4 className="text-sm font-black uppercase tracking-wider text-amber-200">Combos por moedas</h4>
+                    <p className="text-[10px] text-indigo-100/60">Use o saldo que você ganhou jogando.</p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {SHOP_BUNDLES.map((bundle) => (
+                      <article key={bundle.id} className="rounded-2xl border border-amber-300/25 bg-gradient-to-b from-amber-950/50 to-slate-950 p-4">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <Gift className="text-amber-300" size={22} />
+                          <span className="rounded-full bg-amber-300/10 px-2 py-1 text-[9px] font-black text-amber-200">{bundle.highlight}</span>
+                        </div>
+                        <h5 className="text-sm font-black text-white">{bundle.name}</h5>
+                        <p className="mt-1 text-[11px] text-indigo-100/70">{bundle.description}</p>
+                        <ul className="my-3 space-y-1">
+                          {bundle.contents.map((content) => (
+                            <li key={content.itemId} className="text-[10px] text-cyan-100/80">• {content.label}</li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          onClick={() => onPurchase({ id: bundle.id, name: bundle.name, cost: bundle.cost, category: 'bundle' })}
+                          disabled={coins < bundle.cost}
+                          className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-3 py-2.5 text-xs font-black text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          COMPRAR · {money(bundle.cost)} ¢
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
+                {isPokiWeb() && (
+                  <section className="border-t border-cyan-300/15 pt-5">
+                    <div className="mb-3">
+                      <span className="rounded-full border border-cyan-300/30 bg-cyan-300/10 px-2.5 py-1 text-[9px] font-black tracking-wider text-cyan-200">RECOMPENSAS OPCIONAIS</span>
+                      <h4 className="mt-2 text-sm font-black uppercase tracking-wider text-cyan-100">Super combos por vídeo</h4>
+                      <p className="text-[10px] text-indigo-100/60">Escolha um pacote e assista a um vídeo para receber todos os itens. Cada vídeo concluído libera apenas o combo escolhido.</p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {VIDEO_REWARD_BUNDLES.map((bundle) => (
+                        <article key={bundle.id} className="rounded-2xl border border-cyan-300/25 bg-gradient-to-b from-indigo-950/90 via-slate-950 to-[#080b20] p-4 shadow-lg">
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <span className="rounded-full border border-cyan-300/25 bg-cyan-300/10 px-2 py-1 text-[9px] font-black text-cyan-200">{bundle.highlight}</span>
+                            <Sparkles className="text-fuchsia-300" size={20} />
+                          </div>
+                          <h5 className="text-sm font-black text-white">{bundle.name}</h5>
+                          <p className="mt-1 min-h-8 text-[11px] text-indigo-100/70">{bundle.description}</p>
+                          <ul className="my-3 space-y-1">
+                            {bundle.contents.map((content) => (
+                              <li key={content.itemId} className="text-[10px] text-cyan-100/80">• {content.label}</li>
+                            ))}
+                          </ul>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setBundleFeedback('Você pode continuar usando a loja sem assistir a um anúncio.')}
+                              disabled={Boolean(claimingVideoBundle)}
+                              className="flex-1 rounded-xl border border-white/20 bg-white/10 px-2 py-2.5 text-[10px] font-black text-white disabled:opacity-40"
+                            >
+                              DEPOIS
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleWatchVideoBundle(bundle.id)}
+                              disabled={Boolean(claimingVideoBundle)}
+                              className="flex-1 rounded-xl border border-cyan-200/40 bg-gradient-to-r from-cyan-700 to-indigo-700 px-2 py-2.5 text-[10px] font-black text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              <Play size={12} className="mr-1 inline fill-current" />
+                              {claimingVideoBundle === bundle.id ? 'AGUARDE...' : 'ASSISTIR 1 VÍDEO'}
+                            </button>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                )}
+                {bundleFeedback && <p role="status" className="rounded-xl border border-cyan-300/20 bg-cyan-950/40 p-3 text-xs font-semibold text-cyan-100">{bundleFeedback}</p>}
+              </div>
+            )}
           </main>
         </div>
 
