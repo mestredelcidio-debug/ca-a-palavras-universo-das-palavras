@@ -8,7 +8,7 @@ assert.ok(existsSync(configPath), 'Bridge config must be copied beside index.htm
 
 const html = readFileSync(htmlPath, 'utf8');
 assert.ok(html.includes('https://bridge.playgama.com/v2/stable/playgama-bridge.js'), 'Build must load the official Bridge SDK');
-const scriptTags = [...html.matchAll(/<script\\b[^>]*>/g)].map((match) => match[0]);
+const scriptTags = [...html.matchAll(/<script\b[^>]*>/g)].map((match) => match[0]);
 assert.ok(scriptTags[0]?.includes('bridge.playgama.com/v2/stable/playgama-bridge.js'), 'Bridge SDK must be the first script in the document');
 assert.ok(html.includes('src="./assets/') || html.includes("src='./assets/"), 'Hosted build must use relative asset paths');
 
@@ -26,7 +26,7 @@ const bundle = jsFiles.map((file) => readFileSync(`dist-playgama/assets/${file}`
 assert.ok(!bundle.includes('acscdn.com'), 'Build must not bundle third-party Adcash scripts');
 assert.ok(!bundle.includes('ca-app-pub-'), 'Build must not bundle native AdMob identifiers');
 assert.ok(!bundle.includes('FacebookLogin'), 'Build must not bundle native Meta SDK integration');
-assert.ok(!/localStorage|sessionStorage|indexedDB|document\\.cookie/i.test(bundle), 'Playgama build must use Bridge Storage only, never browser persistence APIs');
+assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/i.test(bundle), 'Playgama build must use Bridge Storage only, never browser persistence APIs');
 
 const scanFiles = [
   'src',
