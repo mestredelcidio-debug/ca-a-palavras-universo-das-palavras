@@ -47,6 +47,11 @@ export function isPlaygamaWeb(): boolean {
   return getPlatformTarget() === 'playgama';
 }
 
+/** Detects the separate Poki web build without changing the Playgama/Android target. */
+export function isPokiWeb(): boolean {
+  return (getEnvValue('VITE_PLATFORM_TARGET') || '').toLowerCase() === 'poki';
+}
+
 export function isStandardWeb(): boolean {
   return getPlatformTarget() === 'web';
 }
