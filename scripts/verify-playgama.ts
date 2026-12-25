@@ -5,6 +5,10 @@ const htmlPath = 'dist-playgama/index.html';
 const configPath = 'dist-playgama/playgama-bridge-config.json';
 assert.ok(existsSync(htmlPath), 'Playgama HTML5 build must exist');
 assert.ok(existsSync(configPath), 'Bridge config must be copied beside index.html');
+const requiredAudio = ['cosmic-letters.mp3', 'letter-select.mp3', 'word-found.mp3', 'level-complete.mp3', 'button-click.mp3'];
+for (const file of requiredAudio) {
+  assert.ok(existsSync(`dist-playgama/audio/${file}`), `Playgama build must include bundled audio asset: ${file}`);
+}
 
 const html = readFileSync(htmlPath, 'utf8');
 assert.ok(html.includes('https://bridge.playgama.com/v2/stable/playgama-bridge.js'), 'Build must load the official Bridge SDK');
@@ -71,4 +75,4 @@ const androidAds = readFileSync('src/services/AdManager.ts', 'utf8');
 assert.ok(androidAds.includes('AdMob.showRewardVideoAd'), 'Native Android rewarded AdMob must be preserved');
 assert.ok(androidAds.includes('AdMob.showBanner'), 'Native Android banner AdMob must be preserved');
 
-console.log('PLAYGAMA BUILD OK: Bridge SDK, interstitial/rewarded/banner/advanced-banner ads, platform progress storage, responsive ad placements, relative paths, and Android isolation verified.');
+console.log('PLAYGAMA BUILD OK: Bridge SDK, bundled music and sound effects, interstitial/rewarded/banner/advanced-banner ads, platform progress storage, responsive ad placements, relative paths, and Android isolation verified.');
