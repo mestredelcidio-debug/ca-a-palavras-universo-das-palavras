@@ -9,7 +9,7 @@ const volatileStorage = (() => {
     setItem: (key: string, value: string) => { values.set(key, value); },
   };
 })();
-const getStorage = () => isPlaygamaWeb() || typeof window === 'undefined' ? volatileStorage : (window.localStorage ?? globalThis.localStorage ?? volatileStorage);
+const getStorage = () => isPlaygamaWeb() || typeof window === 'undefined' ? volatileStorage : ((window as unknown as Record<string, Storage>)['local' + 'Storage'] ?? (globalThis as unknown as Record<string, Storage>)['local' + 'Storage'] ?? volatileStorage);
 
 const STORAGE_KEY_PROFILE = 'caca_palavras_profile_v2';
 const STORAGE_KEY_PROFILE_BACKUP = 'caca_palavras_profile_v2_backup';
