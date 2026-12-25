@@ -30,13 +30,6 @@ const bundle = jsFiles.map((file) => readFileSync(`dist-playgama/assets/${file}`
 assert.ok(!bundle.includes('acscdn.com'), 'Build must not bundle third-party Adcash scripts');
 assert.ok(!bundle.includes('ca-app-pub-'), 'Build must not bundle native AdMob identifiers');
 assert.ok(!bundle.includes('FacebookLogin'), 'Build must not bundle native Meta SDK integration');
-if (/localStorage|sessionStorage|indexedDB|document\\.cookie/i.test(bundle)) {
-  for (const file of jsFiles) {
-    const source = readFileSync(`dist-playgama/assets/${file}`, 'utf8');
-    const matches = [...source.matchAll(/.{0,80}(?:localStorage|sessionStorage|indexedDB|document\\.cookie).{0,100}/gi)].slice(0, 5);
-    if (matches.length) console.log('BROWSER STORAGE REFERENCES IN', file, matches.map((match) => match[0]));
-  }
-}
 assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/i.test(bundle), 'Playgama build must use Bridge Storage only, never browser persistence APIs');
 
 const scanFiles = [
