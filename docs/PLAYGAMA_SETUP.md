@@ -22,7 +22,7 @@ Upload the contents of `dist-playgama/` as a ZIP. The archive root must contain 
 - Interstitial ads are requested only at natural level transitions.
 - Rewarded videos grant game rewards only after the Bridge reports the rewarded state and the ad closes.
 - A bottom sticky banner is requested through Bridge when supported.
-- Profile, settings, missions, claimed chapters, and video reward progress are synchronized through Bridge storage; the existing local save and backup remain enabled.
+- Profile, settings, missions, claimed chapters, and video reward progress are synchronized through Bridge Storage. The Playgama build has no browser-side persistence fallback; native Android and standard web retain their own storage.
 - Platform pause and audio events suspend gameplay and audio during interruptions and advertisements.
 
 ## Platform separation
