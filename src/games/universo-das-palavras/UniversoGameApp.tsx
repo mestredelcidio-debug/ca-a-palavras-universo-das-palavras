@@ -787,6 +787,7 @@ export const UniversoGameApp: React.FC = () => {
               setProfile((prev) => touchProfileTimestamp({ ...prev, coins: prev.coins + amount }))
             }
             soundEnabled={settings.soundEnabled}
+            soundVolume={settings.sfxVolume}
             activeMode={activeGameMode}
             onGoHome={handleGoHomeFromGame}
             onOpenProfile={() => setShowProfile(true)}
