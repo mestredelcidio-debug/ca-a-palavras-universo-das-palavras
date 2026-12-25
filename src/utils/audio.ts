@@ -1,10 +1,73 @@
 /**
- * Web Audio API procedural sound synthesizer for Universo das Palavras
- * Zero external audio assets required; lightweight, immediate latency.
+ * Original audio assets for Universo das Palavras.
+ * Audio files are downloaded into public/audio during each production build.
+ * HTMLAudioElement playback is used instead of synthesized tones so the game
+ * uses real sound effects and music on Android and HTML5 platforms.
  */
+const AUDIO_BASE = `${import.meta.env.BASE_URL}audio/`;
+const files = {
+  music: `${AUDIO_BASE}cosmic-letters.mp3`,
+  letter: `${AUDIO_BASE}letter-select.mp3`,
+  word: `${AUDIO_BASE}word-found.mp3`,
+  victory: `${AUDIO_BASE}level-complete.mp3`,
+  button: `${AUDIO_BASE}button-click.mp3`,
+} as const;
 
-let audioCtx: AudioContext | null = null;
 let suspendedForAd = false;
+let desiredMusicEnabled = true;
+let desiredMusicVolume = 0.18;
+let audioUnlocked = false;
+let music: HTMLAudioElement | null = null;
+const effectPool = new Map<string, HTMLAudioElement>();
+
+function getMusic(): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null;
+  if (!music) {
+    music = new Audio(files.music);
+    music.loop = true;
+    music.preload = 'auto';
+    music.volume = desiredMusicVolume;
+  }
+  return music;
+}
+
+function getEffect(key: keyof typeof files): HTMLAudioElement | null {
+  if (typeof window === 'undefined') return null;
+  let audio = effectPool.get(key);
+  if (!audio) {
+    audio = new Audio(files[key]);
+    audio.preload = 'auto';
+    effectPool.set(key, audio);
+  }
+  return audio;
+}
+
+function syncMusic(): void {
+  const player = getMusic();
+  if (!player) return;
+  player.volume = Math.max(0, Math.min(1, desiredMusicVolume));
+  if (!desiredMusicEnabled || suspendedForAd) {
+    player.pause();
+    return;
+  }
+  if (audioUnlocked && player.paused) {
+    void player.play().catch(() => {
+      // The next user gesture will retry playback if autoplay is restricted.
+    });
+  }
+}
+
+function unlockAudio(): void {
+  if (audioUnlocked) return;
+  audioUnlocked = true;
+  syncMusic();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio);
+  window.addEventListener('touchstart', unlockAudio, { passive: true });
+}
 
 export function isAudioSuspendedForAd(): boolean {
   return suspendedForAd;
@@ -12,191 +75,62 @@ export function isAudioSuspendedForAd(): boolean {
 
 export function setAudioSuspendedForAd(suspended: boolean): void {
   suspendedForAd = suspended;
-  if (!audioCtx) return;
+  syncMusic();
+}
+
+function playEffect(key: keyof typeof files, enabled = true, volume = 0.5): void {
+  if (!enabled || suspendedForAd || typeof window === 'undefined') return;
+  const audio = getEffect(key);
+  if (!audio) return;
   try {
-    if (suspended && audioCtx.state === 'running') {
-      void audioCtx.suspend().catch(() => {});
-    } else if (!suspended && audioCtx.state === 'suspended') {
-      void audioCtx.resume().catch(() => {});
-    }
+    audio.pause();
+    audio.currentTime = 0;
+    audio.volume = Math.max(0, Math.min(1, volume));
+    void audio.play().catch(() => undefined);
   } catch {
-    // Ignore browser autoplay/state errors during ad transitions.
+    // Ignore playback failures on unsupported or muted devices.
   }
 }
 
-function getAudioContext(): AudioContext | null {
-  if (typeof window === 'undefined' || suspendedForAd) return null;
-  if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (AudioContextClass) {
-      audioCtx = new AudioContextClass();
-    }
-  }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    void audioCtx.resume().catch(() => {});
-  }
-  return audioCtx;
-}
-
-// Sound effects restored per user request
 export function playLetterTick(soundEnabled = true, volume = 0.5): void {
-  if (!soundEnabled) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  try {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(440, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 0.04);
-
-    gain.gain.setValueAtTime(0.06 * volume, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start();
-    osc.stop(ctx.currentTime + 0.04);
-  } catch {}
+  playEffect('letter', soundEnabled, volume);
 }
 
 export function playWordFoundChime(soundEnabled = true, volume = 0.5): void {
-  if (!soundEnabled) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  try {
-    const freqs = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-    const now = ctx.currentTime;
-
-    freqs.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, now + idx * 0.07);
-
-      gain.gain.setValueAtTime(0, now + idx * 0.07);
-      gain.gain.linearRampToValueAtTime(0.18 * volume, now + idx * 0.07 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.38);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now + idx * 0.07);
-      osc.stop(now + idx * 0.07 + 0.4);
-    });
-  } catch {}
+  playEffect('word', soundEnabled, volume);
 }
 
 export function playVictoryFanfare(soundEnabled = true, volume = 0.5): void {
-  if (!soundEnabled) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  try {
-    const notes = [
-      { f: 523.25, d: 0.12, t: 0 },
-      { f: 659.25, d: 0.12, t: 0.12 },
-      { f: 783.99, d: 0.12, t: 0.24 },
-      { f: 1046.5, d: 0.35, t: 0.36 },
-      { f: 880.0, d: 0.15, t: 0.72 },
-      { f: 1046.5, d: 0.5, t: 0.88 }
-    ];
-
-    const now = ctx.currentTime;
-    notes.forEach(note => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(note.f, now + note.t);
-
-      gain.gain.setValueAtTime(0, now + note.t);
-      gain.gain.linearRampToValueAtTime(0.22 * volume, now + note.t + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + note.t + note.d);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now + note.t);
-      osc.stop(now + note.t + note.d + 0.01);
-    });
-  } catch {}
+  playEffect('victory', soundEnabled, volume);
 }
 
 export function playHintSparkle(soundEnabled = true, volume = 0.5): void {
-  if (!soundEnabled) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
-  try {
-    const now = ctx.currentTime;
-    const freqs = [880, 1174.66, 1479.98, 1760];
-    freqs.forEach((f, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(f, now + idx * 0.05);
-
-      gain.gain.setValueAtTime(0.12 * volume, now + idx * 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.18);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc.start(now + idx * 0.05);
-      osc.stop(now + idx * 0.05 + 0.2);
-    });
-  } catch {}
+  playEffect('word', soundEnabled, volume);
 }
 
 export function playWrongThud(soundEnabled = true, volume = 0.5): void {
-  if (!soundEnabled) return;
-  const ctx = getAudioContext();
-  if (!ctx) return;
+  playEffect('button', soundEnabled, volume);
+}
 
-  try {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+export function playButtonClick(soundEnabled = true, volume = 0.35): void {
+  playEffect('button', soundEnabled, volume);
+}
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(140, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.15);
-
-    gain.gain.setValueAtTime(0.1 * volume, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start();
-    osc.stop(ctx.currentTime + 0.16);
-  } catch {}
+export function toggleAmbientMusic(musicEnabled = true, volume = 0.18): void {
+  desiredMusicEnabled = musicEnabled;
+  desiredMusicVolume = volume;
+  syncMusic();
 }
 
 export function triggerHaptic(enabled = true, type: 'light' | 'medium' | 'heavy' = 'light'): void {
   if (!enabled || suspendedForAd) return;
   if (typeof window !== 'undefined' && 'vibrate' in navigator) {
     try {
-      if (type === 'light') {
-        navigator.vibrate(12);
-      } else if (type === 'medium') {
-        navigator.vibrate([20, 30, 20]);
-      } else {
-        navigator.vibrate([40, 40, 60]);
-      }
+      if (type === 'light') navigator.vibrate(12);
+      else if (type === 'medium') navigator.vibrate([20, 30, 20]);
+      else navigator.vibrate([40, 40, 60]);
     } catch {
-      // Ignore vibration error on non-supporting devices
+      // Ignore vibration error on non-supporting devices.
     }
   }
-}
-
-// Ambient music removed per user request — only sound effects are active.
-export function toggleAmbientMusic(_musicEnabled = false, _volume = 0): void {
-  // No-op: background music is disabled across the game.
 }
