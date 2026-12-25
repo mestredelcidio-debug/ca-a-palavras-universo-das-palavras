@@ -57,7 +57,8 @@ export const DEFAULT_PROFILE: UserProfile = {
 export const DEFAULT_SETTINGS: GameSettings = {
   language: 'pt',
   soundEnabled: true,
-  musicEnabled: false,
+  musicEnabled: true,
+  musicVolume: 0.18,
   sfxVolume: 0.6,
   hapticEnabled: true,
   fontSize: 'normal',
@@ -156,7 +157,7 @@ export function loadGameSettings(): GameSettings {
   try {
     const raw = getStorage().getItem(STORAGE_KEY_SETTINGS);
     if (raw) {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), musicEnabled: false };
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), musicEnabled: JSON.parse(raw).musicEnabled ?? true, musicVolume: JSON.parse(raw).musicVolume ?? 0.18 };
     }
   } catch (err) {
     console.error('Error loading game settings:', err);
@@ -167,7 +168,7 @@ export function loadGameSettings(): GameSettings {
 export function saveGameSettings(settings: GameSettings): void {
   if (typeof window === 'undefined') return;
   try {
-    getStorage().setItem(STORAGE_KEY_SETTINGS, JSON.stringify({ ...settings, musicEnabled: false }));
+    getStorage().setItem(STORAGE_KEY_SETTINGS, JSON.stringify({ ...settings, musicEnabled: settings.musicEnabled ?? true, musicVolume: settings.musicVolume ?? 0.18 }));
   } catch (err) {
     console.error('Error saving game settings:', err);
   }
