@@ -143,7 +143,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <div className="relative w-full h-full min-h-0 flex flex-col justify-between overflow-hidden select-none">
       {/* 1. TOP HEADER */}
-      <header className="w-full max-w-md mx-auto flex items-center justify-between px-3 pt-2 pb-1 z-30 shrink-0">
+      <header className="w-full max-w-md mx-auto flex items-center justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1 z-30 shrink-0">
         <div className="flex items-center gap-2.5">
           {(() => {
             const activeAvatar = AVATARS.find(a => a.id === currentAvatar) || AVATARS[0];

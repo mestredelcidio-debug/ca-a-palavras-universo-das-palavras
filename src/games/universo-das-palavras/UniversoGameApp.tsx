@@ -731,7 +731,9 @@ export const UniversoGameApp: React.FC = () => {
 
       <div
         className={`relative z-10 w-full max-w-md flex-1 min-h-0 flex flex-col items-center justify-between ${
-          currentTab === 'home' ? 'h-full p-0' : 'p-2 sm:p-4'
+          currentTab === 'home'
+            ? 'h-full py-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]'
+            : 'py-2 sm:py-4 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]'
         }`}
       >
         {currentTab === 'home' && (

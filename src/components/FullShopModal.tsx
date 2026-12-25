@@ -309,7 +309,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#02030b]/90 p-2 backdrop-blur-md sm:p-5">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#02030b]/90 pt-[max(0.5rem,env(safe-area-inset-top))] pr-[max(0.5rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] sm:pt-[max(1.25rem,env(safe-area-inset-top))] sm:pr-[max(1.25rem,env(safe-area-inset-right))] sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pl-[max(1.25rem,env(safe-area-inset-left))] backdrop-blur-md">
       <div className="relative flex max-h-[96vh] w-full max-w-6xl flex-col overflow-hidden rounded-[26px] border border-cyan-300/50 bg-[#070b20] text-white shadow-[0_0_70px_rgba(34,211,238,.18)]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(109,40,217,.28),transparent_55%),radial-gradient(ellipse_at_100%_100%,rgba(8,145,178,.13),transparent_45%)]" />
 

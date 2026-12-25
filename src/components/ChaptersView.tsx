@@ -71,9 +71,9 @@ export const ChaptersView: React.FC<ChaptersViewProps> = ({
   const totalCampaignLevels = spaceChapters[spaceChapters.length - 1]?.endLevel || 256;
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-start pb-16 overflow-y-auto">
+    <div className="min-h-[100dvh] w-full flex flex-col justify-start pb-[calc(4rem+env(safe-area-inset-bottom))] overflow-y-auto">
       {/* Top Header: Mundos do Universo */}
-      <header className="w-full max-w-md mx-auto flex items-center justify-between px-4 py-3 shrink-0 sticky top-0 bg-slate-900/75 backdrop-blur-md z-30 border-b border-white/15">
+      <header className="w-full max-w-md mx-auto flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 sticky top-0 bg-slate-900/75 backdrop-blur-md z-30 border-b border-white/15">
         <div className="flex items-center gap-2">
           <button
             onClick={onGoBack}

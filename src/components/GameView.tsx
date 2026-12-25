@@ -842,7 +842,7 @@ export const GameView: React.FC<GameViewProps> = ({
 
   return (
     <div
-      className={`relative w-full h-full flex flex-col justify-between overflow-x-hidden select-none pb-0 transition-colors ${
+      className={`relative w-full h-full flex flex-col justify-between overflow-x-hidden select-none pb-[env(safe-area-inset-bottom)] transition-colors ${
         isDamageFlashing ? 'bg-red-950/80' : ''
       }`}
     >
@@ -850,7 +850,7 @@ export const GameView: React.FC<GameViewProps> = ({
       <TropicalPartyParticles activeWord={celebratingWord} particles={tropicalParticles} />
 
       {/* 1. TOP HEADER */}
-      <header className="w-full max-w-md mx-auto flex items-center justify-between px-3 pt-2.5 z-30 shrink-0">
+      <header className="w-full max-w-md mx-auto flex items-center justify-between px-3 pt-[max(0.625rem,env(safe-area-inset-top))] z-30 shrink-0">
         <div className="flex items-center gap-2">
           <button
             onClick={onGoHome}
