@@ -111,6 +111,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </button>
             </div>
 
+            <div className="px-3 py-3 bg-white/80 rounded-2xl border border-slate-100 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-display font-black text-xs tracking-wide text-slate-800">MÚSICA DE FUNDO</span>
+                <button
+                  onClick={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })}
+                  className={`w-13 h-7 rounded-full transition-colors relative p-0.5 shadow-inner cursor-pointer ${settings.musicEnabled ? 'bg-sky-500' : 'bg-slate-300'}`}
+                  style={{ width: '52px' }}
+                  aria-label={settings.musicEnabled ? 'Desativar música' : 'Ativar música'}
+                >
+                  <div className={`w-6 h-6 rounded-full bg-white shadow-md transition-transform transform ${settings.musicEnabled ? 'translate-x-6' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              <label className="flex items-center gap-3 text-[11px] font-bold text-slate-600">
+                <span className="w-20">Volume da música</span>
+                <input type="range" min="0" max="1" step="0.05" value={settings.musicVolume ?? 0.18}
+                  onChange={(event) => onUpdateSettings({ musicVolume: Number(event.target.value) })}
+                  className="flex-1 accent-sky-500" />
+              </label>
+              <label className="flex items-center gap-3 text-[11px] font-bold text-slate-600">
+                <span className="w-20">Volume dos efeitos</span>
+                <input type="range" min="0" max="1" step="0.05" value={settings.sfxVolume}
+                  onChange={(event) => onUpdateSettings({ sfxVolume: Number(event.target.value) })}
+                  className="flex-1 accent-sky-500" />
+              </label>
+            </div>
+
             {/* Idioma Button */}
             <button
               onClick={() => setSubView('language')}
