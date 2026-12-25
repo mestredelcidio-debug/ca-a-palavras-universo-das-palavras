@@ -1,7 +1,6 @@
 import { GLOBAL_MISSIONS, Mission } from '../data/missions';
 import { GameSettings, SupportedLanguage, UserProfile } from '../types/game';
-import { isPlaygamaWeb } from './platform';
-import { playgamaService } from '../services/playgamaService';
+import { getPlatformLanguage, isPlaygamaWeb } from './platform';
 
 const volatileStorage = (() => {
   const values = new Map<string, string>();
@@ -159,7 +158,7 @@ export function loadGameSettings(): GameSettings {
   // On a fresh Playgama session, use the language supplied by the initialized Bridge.
   // A previously saved player choice still takes precedence below.
   const platformLanguage = isPlaygamaWeb()
-    ? playgamaService.getLanguage().split(/[-_]/)[0] as SupportedLanguage
+    ? getPlatformLanguage().split(/[-_]/)[0] as SupportedLanguage
     : undefined;
   const supportedLanguages: SupportedLanguage[] = ['pt', 'en', 'fr', 'es', 'de', 'it', 'id', 'ru', 'pl', 'tr'];
   const initialSettings = platformLanguage && supportedLanguages.includes(platformLanguage)
