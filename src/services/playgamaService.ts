@@ -136,7 +136,8 @@ export class PlaygamaService {
   }
 
   public isExternalLinksAllowed(): boolean {
-    return this.bridge?.platform.isExternalLinksAllowed === true;
+    const platform = this.bridge?.platform as { isExternalLinksAllowed?: boolean } | undefined;
+    return platform?.isExternalLinksAllowed === true;
   }
 
   public getLanguage(): string {
