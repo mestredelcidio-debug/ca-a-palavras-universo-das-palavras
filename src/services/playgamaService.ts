@@ -135,6 +135,10 @@ export class PlaygamaService {
     return this.getRuntime() !== null;
   }
 
+  public isExternalLinksAllowed(): boolean {
+    return this.bridge?.platform.isExternalLinksAllowed === true;
+  }
+
   public getLanguage(): string {
     return this.bridge?.platform.language || '';
   }
