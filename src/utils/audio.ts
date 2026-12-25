@@ -11,6 +11,8 @@ const files = {
   word: `${AUDIO_BASE}word-found.mp3`,
   victory: `${AUDIO_BASE}level-complete.mp3`,
   button: `${AUDIO_BASE}button-click.mp3`,
+  wrong: `${AUDIO_BASE}wrong-selection.mp3`,
+  hint: `${AUDIO_BASE}hint-reveal.mp3`,
 } as const;
 
 let suspendedForAd = false;
@@ -105,11 +107,11 @@ export function playVictoryFanfare(soundEnabled = true, volume = 0.5): void {
 }
 
 export function playHintSparkle(soundEnabled = true, volume = 0.5): void {
-  playEffect('word', soundEnabled, volume);
+  playEffect('hint', soundEnabled, volume);
 }
 
 export function playWrongThud(soundEnabled = true, volume = 0.5): void {
-  playEffect('button', soundEnabled, volume);
+  playEffect('wrong', soundEnabled, volume);
 }
 
 export function playButtonClick(soundEnabled = true, volume = 0.35): void {
