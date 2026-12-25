@@ -40,6 +40,10 @@ export default defineConfig(({ mode }) => {
               replacement: path.resolve(import.meta.dirname, 'src/lib/supabase-client.playgama.ts'),
             },
             {
+              find: /^\.\/GameplayRewardAd$/,
+              replacement: path.resolve(import.meta.dirname, 'src/components/GameplayRewardAd.playgama.tsx'),
+            },
+            {
               find: /^\.\/MatchFooterAd$/,
               replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.playgama.tsx'),
             },
