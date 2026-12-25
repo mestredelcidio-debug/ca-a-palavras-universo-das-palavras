@@ -40,6 +40,14 @@ export default defineConfig(({ mode }) => {
               replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.playgama.tsx'),
             },
             {
+              find: /^(\.\.\/)+utils\/storage$/,
+              replacement: path.resolve(import.meta.dirname, 'src/utils/storage.playgama.ts'),
+            },
+            {
+              find: /^(\.\.\/)+utils\/videoBundleProgress$/,
+              replacement: path.resolve(import.meta.dirname, 'src/utils/videoBundleProgress.playgama.ts'),
+            },
+            {
               find: /^(\.\.\/)+services\/AdManager$/,
               replacement: path.resolve(import.meta.dirname, 'src/services/AdManager.playgama.ts'),
             },
