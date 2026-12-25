@@ -2,6 +2,17 @@ import { Capacitor } from '@capacitor/core';
 
 export type PlatformTarget = 'android' | 'playgama' | 'web';
 
+let initializedPlatformLanguage = '';
+
+/** Stores the language read once from Playgama Bridge after initialization. */
+export function setPlatformLanguage(language: string): void {
+  initializedPlatformLanguage = language.trim().toLowerCase();
+}
+
+export function getPlatformLanguage(): string {
+  return initializedPlatformLanguage;
+}
+
 function getEnvValue(key: 'VITE_PLATFORM_TARGET' | 'BASE_URL'): string | undefined {
   try {
     const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
