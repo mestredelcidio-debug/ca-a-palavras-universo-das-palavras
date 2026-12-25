@@ -212,14 +212,7 @@ export const UniversoGameApp: React.FC = () => {
           videoBundleProgressRef.current = remote.videoBundleProgress;
         }
       } else {
-        let hasSavedSettings = false;
-        try {
-          hasSavedSettings = Boolean(localStorage.getItem('caca_palavras_settings_v1'));
-        } catch {
-          // Storage may be restricted; keep the current language.
-        }
-
-        if (!hasSavedSettings && !remote?.settings) {
+        if (!remote?.settings) {
           const language = (playgamaService.getLanguage() || '').toLowerCase().slice(0, 2);
           const supported = ['pt', 'en', 'fr', 'es', 'de', 'it', 'id', 'ru', 'pl', 'tr'];
           if (supported.includes(language)) {
