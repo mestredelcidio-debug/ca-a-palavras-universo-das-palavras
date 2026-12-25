@@ -39,7 +39,14 @@ if (/localStorage|sessionStorage|indexedDB|document\\.cookie/i.test(bundle)) {
 }
 for (const token of ['localStorage', 'sessionStorage', 'indexedDB', 'document.cookie']) {
   const offenders = jsFiles.filter((file) => readFileSync(`dist-playgama/assets/${file}`, 'utf8').includes(token));
-  if (offenders.length) console.log('STORAGE_TOKEN', token, 'FILES', offenders);
+  if (offenders.length) {
+    console.log('STORAGE_TOKEN', token, 'FILES', offenders);
+    for (const file of offenders) {
+      const source = readFileSync(`dist-playgama/assets/${file}`, 'utf8');
+      const index = source.indexOf(token);
+      console.log('STORAGE_CONTEXT', token, source.slice(Math.max(0, index - 450), Math.min(source.length, index + 450)));
+    }
+  }
 }
 assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/i.test(bundle), 'Playgama build must use Bridge Storage only, never browser persistence APIs');
 
