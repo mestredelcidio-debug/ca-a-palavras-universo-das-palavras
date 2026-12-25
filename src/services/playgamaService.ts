@@ -292,6 +292,28 @@ export class PlaygamaService {
     }
   }
 
+  public async loadDailyRewardBoxClaims(date: string): Promise<number[]> {
+    if (!await this.init() || !this.bridge) return [];
+    try {
+      const saved = await this.bridge.storage.get('universo_daily_reward_box_claims_v1', true);
+      const value = typeof saved === 'string' ? JSON.parse(saved) : saved;
+      return value && value.date === date && Array.isArray(value.claims)
+        ? value.claims.filter((id: unknown) => typeof id === 'number')
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async saveDailyRewardBoxClaims(date: string, claims: number[]): Promise<void> {
+    if (!await this.init() || !this.bridge) return;
+    try {
+      await this.bridge.storage.set('universo_daily_reward_box_claims_v1', { date, claims });
+    } catch (error) {
+      console.warn('[Playgama Bridge] Could not save daily reward-box claims:', error);
+    }
+  }
+
   public async loadDailyRewardClaims(date: string): Promise<number> {
     if (!await this.init() || !this.bridge) return 0;
     try {
