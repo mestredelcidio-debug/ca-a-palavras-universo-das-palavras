@@ -2,7 +2,7 @@ name: Qualidade do Universo das Palavras
 
 on:
   push:
-    branches: [main, feat/playgama-bridge-migration]
+    branches: [main, feat/playgama-bridge-migration, fix/playgama-storage-bootstrap]
   pull_request:
     branches: [main]
 
