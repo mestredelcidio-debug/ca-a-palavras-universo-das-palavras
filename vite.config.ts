@@ -36,6 +36,10 @@ export default defineConfig(({ mode }) => {
         ? [
             { find: '@', replacement: path.resolve(import.meta.dirname, '.') },
             {
+              find: '@supabase/supabase-js',
+              replacement: path.resolve(import.meta.dirname, 'src/lib/supabase-client.playgama.ts'),
+            },
+            {
               find: /^\.\/MatchFooterAd$/,
               replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.playgama.tsx'),
             },
