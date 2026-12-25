@@ -37,7 +37,7 @@ import {
   saveVideoBundleProgress,
 } from '../../utils/videoBundleProgress';
 import { generatePuzzle } from '../../utils/puzzleGenerator';
-import { playVictoryFanfare, playHintSparkle } from '../../utils/audio';
+import { playVictoryFanfare, playHintSparkle, toggleAmbientMusic } from '../../utils/audio';
 import { Mission, advanceMissionTier, generateChapterMissions } from '../../data/missions';
 import { isGiftAvailableToday } from '../../data/dailyGifts';
 import { GAME_MODES, GameModeDefinition, ConsumableItem } from '../../data/gameModes';
@@ -59,6 +59,10 @@ export const UniversoGameApp: React.FC = () => {
   }, []);
 
   const [settings, setSettings] = useState<GameSettings>(() => loadGameSettings());
+
+  useEffect(() => {
+    toggleAmbientMusic(settings.musicEnabled, settings.musicVolume ?? 0.18);
+  }, [settings.musicEnabled, settings.musicVolume]);
   const [globalMissions, setGlobalMissions] = useState<Mission[]>(() => loadSavedGlobalMissions());
   const [chapterMissionsMap, setChapterMissionsMap] = useState<Record<number, Mission[]>>(() =>
     loadSavedChapterMissionsMap()
@@ -201,7 +205,7 @@ export const UniversoGameApp: React.FC = () => {
 
       if (restoreRemote && remote?.profile) {
         setProfile(normalizeStoredProfile(remote.profile));
-        if (remote.settings) setSettings({ ...remote.settings, musicEnabled: false });
+        if (remote.settings) setSettings({ ...remote.settings, musicEnabled: remote.settings.musicEnabled ?? true, musicVolume: remote.settings.musicVolume ?? 0.18 });
         if (Array.isArray(remote.globalMissions)) setGlobalMissions(remote.globalMissions);
         if (remote.chapterMissionsMap && typeof remote.chapterMissionsMap === 'object') {
           setChapterMissionsMap(remote.chapterMissionsMap);
@@ -870,7 +874,7 @@ export const UniversoGameApp: React.FC = () => {
         onClose={() => setShowSettings(false)}
         settings={settings}
         onUpdateSettings={(newSettings) => {
-          setSettings((s) => ({ ...s, ...newSettings, musicEnabled: false }));
+          setSettings((s) => ({ ...s, ...newSettings }));
           setProfile((p) => touchProfileTimestamp(p));
         }}
       />
