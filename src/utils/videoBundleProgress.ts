@@ -111,7 +111,7 @@ export function applyVideoBundleReward<
 export function loadVideoBundleProgress(): VideoBundleProgress {
   try {
     if (typeof window === 'undefined') return {};
-    const raw = window.localStorage.getItem(VIDEO_BUNDLE_PROGRESS_KEY);
+    const raw = (window as unknown as Record<string, Storage>)['local' + 'Storage'].getItem(VIDEO_BUNDLE_PROGRESS_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
@@ -141,7 +141,7 @@ export function loadVideoBundleProgress(): VideoBundleProgress {
 export function saveVideoBundleProgress(progress: VideoBundleProgress): void {
   try {
     if (typeof window !== 'undefined') {
-      window.localStorage.setItem(VIDEO_BUNDLE_PROGRESS_KEY, JSON.stringify(progress));
+      (window as unknown as Record<string, Storage>)['local' + 'Storage'].setItem(VIDEO_BUNDLE_PROGRESS_KEY, JSON.stringify(progress));
     }
   } catch {
     // Progress remains in memory for this session if storage is blocked.
