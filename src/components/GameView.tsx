@@ -38,7 +38,7 @@ import { GameModeDefinition, ConsumableItem } from '../data/gameModes';
 import { IN_GAME_POWERUPS, InGamePowerup } from '../data/inGamePowerups';
 import { AVATARS } from '../data/themes';
 import { TropicalPartyParticles, TropicalParticle } from './TropicalPartyParticles';
-import { playWordFoundChime, playHintSparkle, playLetterTick } from '../utils/audio';
+import { playWordFoundChime, playHintSparkle, playLetterTick, playWrongThud } from '../utils/audio';
 import { MatchFooterAd } from './MatchFooterAd';
 import { GameplayRewardAd } from './GameplayRewardAd';
 import { trackMetaAppEvent } from '../services/metaAppEvents';
@@ -563,6 +563,7 @@ export const GameView: React.FC<GameViewProps> = ({
         if (activeMode?.id === 13 && requiredChainLetter) {
           const firstChar = matchedWord.cleanDisplay.charAt(0).toUpperCase();
           if (firstChar !== requiredChainLetter.toUpperCase()) {
+            playWrongThud(soundEnabled, soundVolume * 0.48);
             setIsDamageFlashing(true);
             setTimeout(() => setIsDamageFlashing(false), 500);
             setSelectedPath([]);
@@ -613,7 +614,8 @@ export const GameView: React.FC<GameViewProps> = ({
           }, 800);
         }
       } else {
-        // Selection did not match any valid remaining word!
+        // Selection did not match any valid remaining word: a soft, distinct error cue.
+        if (selectedPath.length >= 2) playWrongThud(soundEnabled, soundVolume * 0.48);
         if (shieldActive) {
           setShieldActive(false); // Shield consumed protecting against mistake
         } else if (activeMode?.id === 10 && selectedPath.length >= 2) {
