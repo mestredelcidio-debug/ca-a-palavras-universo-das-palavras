@@ -48,6 +48,10 @@ export default defineConfig(({ mode }) => {
               replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.playgama.tsx'),
             },
             {
+              find: /^(\.\.\/)+components\/RewardBoxesModal$/,
+              replacement: path.resolve(import.meta.dirname, 'src/components/RewardBoxesModal.playgama.tsx'),
+            },
+            {
               find: /^(\.\.\/)+utils\/storage$/,
               replacement: path.resolve(import.meta.dirname, 'src/utils/storage.playgama.ts'),
             },
