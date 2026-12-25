@@ -3,10 +3,12 @@ import { join } from 'node:path';
 
 const assets = {
   'cosmic-letters.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/58192f8d-7efb-44e8-826f-60dad483e53a.mp3',
-  'letter-select.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/b467ab72-2487-4441-b3b9-09a56f9c5c1d.mp3',
-  'word-found.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/594740a8-033e-4ca9-9091-da7f4170bece.mp3',
-  'level-complete.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/cd89f68b-51cd-4f4a-b07e-c84141307443.mp3',
-  'button-click.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/f6424745-7e32-461b-952a-caef2d13e93f.mp3',
+  'letter-select.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/eb573e15-f638-42e1-bf3f-45b5dd1d803f.mp3',
+  'word-found.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/d6e2c167-a831-40ef-a8a2-ccc2c3c341ed.mp3',
+  'wrong-selection.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/54813b20-3fe3-40d8-96f5-05e994a2ce29.mp3',
+  'hint-reveal.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/8c6cac7f-c004-4049-916f-47b72b31e39d.mp3',
+  'level-complete.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/342c8257-cfc5-45f2-bb5d-e4a00bddb4c4.mp3',
+  'button-click.mp3': 'https://cdn.creativeclaw.co/u/bcabdd6e/audio/62b5c047-cdb4-41e7-9a9b-96a422975034.mp3',
 };
 
 const outputDir = join(process.cwd(), 'public', 'audio');
