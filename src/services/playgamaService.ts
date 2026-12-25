@@ -50,6 +50,7 @@ export class PlaygamaService {
   private initialized = false;
   private listenersAttached = false;
   private gameplayActive = false;
+  private lifecycleState: 'started' | 'stopped' | null = null;
   private adInProgress = false;
   private platformPaused = false;
   private audioEnabled = true;
@@ -169,15 +170,21 @@ export class PlaygamaService {
     }
   }
 
+  public isRewardedSupported(): boolean {
+    return this.initialized && this.bridge?.advertisement.isRewardedSupported === true;
+  }
+
   public gameplayStart(): void {
-    if (!this.initialized || !this.bridge || this.gameplayActive || this.adInProgress) return;
+    if (!this.initialized || !this.bridge || this.adInProgress || this.lifecycleState === 'started') return;
     this.gameplayActive = true;
+    this.lifecycleState = 'started';
     void this.bridge.platform.sendMessage('gameplay_started').catch(() => undefined);
   }
 
   public gameplayStop(): void {
-    if (!this.initialized || !this.bridge || !this.gameplayActive) return;
+    if (!this.initialized || !this.bridge || this.lifecycleState === 'stopped') return;
     this.gameplayActive = false;
+    this.lifecycleState = 'stopped';
     void this.bridge.platform.sendMessage('gameplay_stopped').catch(() => undefined);
   }
 
