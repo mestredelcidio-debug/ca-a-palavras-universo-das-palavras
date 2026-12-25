@@ -56,7 +56,8 @@ export const DEFAULT_PROFILE: UserProfile = {
 export const DEFAULT_SETTINGS: GameSettings = {
   language: 'en',
   soundEnabled: true,
-  musicEnabled: false,
+  musicEnabled: true,
+  musicVolume: 0.18,
   sfxVolume: 0.6,
   hapticEnabled: true,
   fontSize: 'normal',
