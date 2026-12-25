@@ -117,7 +117,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <div className="flex items-center gap-2">
                 <span className={`text-[10px] font-black ${settings.musicEnabled ? 'text-emerald-600' : 'text-slate-400'}`}>{settings.musicEnabled ? 'LIGADA' : 'DESLIGADA'}</span>
                 <button
-                  onClick={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })
+                  onClick={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })}
                   className={`w-13 h-7 rounded-full transition-colors relative p-0.5 shadow-inner cursor-pointer ${settings.musicEnabled ? 'bg-sky-500' : 'bg-slate-300'}`}
                   style={{ width: '52px' }}
                   aria-label={settings.musicEnabled ? 'Desativar música' : 'Ativar música'}
