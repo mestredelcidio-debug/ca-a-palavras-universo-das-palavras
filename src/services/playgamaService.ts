@@ -54,6 +54,7 @@ export class PlaygamaService {
   private adInProgress = false;
   private platformPaused = false;
   private audioEnabled = true;
+  private platformLanguage = '';
   private gameReadySent = false;
   private readonly pauseListeners = new Set<PauseListener>();
 
@@ -83,6 +84,8 @@ export class PlaygamaService {
     this.initialization = (async () => {
       try {
         await withTimeout(runtime.initialize(), INITIALIZATION_TIMEOUT_MS);
+        // Playgama requires the host language to be read after Bridge initialization.
+        this.platformLanguage = String(runtime.platform.language || '').trim().toLowerCase();
         this.initialized = true;
         this.platformPaused = runtime.platform.isPaused;
         this.audioEnabled = runtime.platform.isAudioEnabled;
@@ -142,7 +145,7 @@ export class PlaygamaService {
   }
 
   public getLanguage(): string {
-    return this.bridge?.platform.language || '';
+    return this.platformLanguage;
   }
 
   public gameLoadingFinished(): void {
