@@ -711,7 +711,7 @@ export const UniversoGameApp: React.FC = () => {
   return (
     <div
       className={`relative w-full flex flex-col items-center justify-start overflow-hidden bg-slate-950 font-body ${
-        currentTab === 'home' ? 'h-[100dvh]' : 'min-h-[100dvh]'
+        currentTab === 'home' || currentTab === 'game' ? 'h-[100dvh]' : 'min-h-[100dvh]'
       }`}
     >
       <div
@@ -731,7 +731,7 @@ export const UniversoGameApp: React.FC = () => {
 
       <div
         className={`relative z-10 w-full max-w-md flex-1 min-h-0 flex flex-col items-center justify-between ${
-          currentTab === 'home'
+          currentTab === 'home' || currentTab === 'game'
             ? 'h-full py-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]'
             : 'py-2 sm:py-4 pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]'
         }`}
@@ -1018,6 +1018,9 @@ export const UniversoGameApp: React.FC = () => {
         }}
         videoBundleProgress={videoBundleProgress}
         onWatchVideoBundle={handleWatchVideoBundle}
+        onEarnCoins={(amount) =>
+          setProfile((prev) => touchProfileTimestamp({ ...prev, coins: prev.coins + amount }))
+        }
         onEquip={(category, id) =>
           setProfile((prev) =>
             touchProfileTimestamp(

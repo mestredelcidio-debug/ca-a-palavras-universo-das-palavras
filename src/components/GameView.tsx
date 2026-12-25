@@ -40,7 +40,6 @@ import { AVATARS } from '../data/themes';
 import { TropicalPartyParticles, TropicalParticle } from './TropicalPartyParticles';
 import { playWordFoundChime, playHintSparkle, playLetterTick, playWrongThud } from '../utils/audio';
 import { MatchFooterAd } from './MatchFooterAd';
-import { GameplayRewardAd } from './GameplayRewardAd';
 import { trackMetaAppEvent } from '../services/metaAppEvents';
 import { resolveAssetUrl } from '../utils/platform';
 
@@ -842,7 +841,7 @@ export const GameView: React.FC<GameViewProps> = ({
 
   return (
     <div
-      className={`relative w-full h-full flex flex-col justify-between overflow-x-hidden select-none pb-[env(safe-area-inset-bottom)] transition-colors ${
+      className={`relative w-full h-full min-h-0 flex flex-col justify-between overflow-hidden select-none pb-[env(safe-area-inset-bottom)] transition-colors ${
         isDamageFlashing ? 'bg-red-950/80' : ''
       }`}
     >
@@ -1125,7 +1124,7 @@ export const GameView: React.FC<GameViewProps> = ({
       </div>
 
       {/* 4. PAINEL/GRID DE LETRAS */}
-      <div className="w-full max-w-[360px] mx-auto px-2 my-auto z-20 flex flex-col items-center relative">
+      <div className="w-full max-w-[360px] mx-auto px-2 py-1 flex-1 min-h-0 z-20 flex flex-col items-center justify-center relative [container-type:size]">
         {/* Mode 1 Abismo: Dark rising water overlay */}
         {activeMode?.id === 1 && (
           <div
@@ -1158,10 +1157,12 @@ export const GameView: React.FC<GameViewProps> = ({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`w-full aspect-square bg-white/95 rounded-3xl p-2 shadow-2xl border-2 border-white grid touch-none select-none relative transition-transform ${
+          className={`bg-white/95 rounded-3xl p-2 shadow-2xl border-2 border-white grid touch-none select-none relative transition-transform ${
             activeMode?.id === 3 && !glassesActive ? 'scale-x-[-1]' : ''
           } ${isEarthquakeShaking ? 'animate-shake' : ''}`}
           style={{
+            width: 'min(100cqw, 100cqh, 360px)',
+            height: 'min(100cqw, 100cqh, 360px)',
             gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`,
             gap: gridSize >= 12 ? '1px' : '2px'
@@ -1292,9 +1293,6 @@ export const GameView: React.FC<GameViewProps> = ({
           })}
         </div>
       </div>
-
-      {/* Recompensa opcional: vídeo assistido durante a partida */}
-      <GameplayRewardAd onReward={onAvatarReward} />
 
       {/* Banner publicitário exibido somente na tela de partida */}
       <MatchFooterAd />

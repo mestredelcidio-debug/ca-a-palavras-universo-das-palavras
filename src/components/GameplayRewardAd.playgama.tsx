@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Coins, Play, ShieldCheck } from 'lucide-react';
+import { Coins, Play, ShieldCheck, Check } from 'lucide-react';
 import { playgamaService } from '../services/playgamaService';
 
-const DAILY_LIMIT = 3;
-const DAILY_REWARD = 200;
+const DAILY_LIMIT = 4;
+const COINS_PER_VIDEO = 25;
+const TOTAL_DAILY_COINS = DAILY_LIMIT * COINS_PER_VIDEO; // 100 moedas
 
 function getTodayKey(): string {
   const now = new Date();
@@ -20,15 +21,13 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
   const [message, setMessage] = useState('');
   const available = playgamaService.isActivePlatform();
   const limitReached = claims >= DAILY_LIMIT;
+  const earnedToday = claims * COINS_PER_VIDEO;
 
   useEffect(() => {
     let active = true;
-    let loadedDate = getTodayKey();
     const refreshClaims = async () => {
-      const today = getTodayKey();
-      if (today !== loadedDate) loadedDate = today;
-      const count = await playgamaService.loadDailyRewardClaims(today);
-      if (active) setClaims(count);
+      const count = await playgamaService.loadDailyRewardClaims(getTodayKey());
+      if (active) setClaims(Math.max(0, Math.min(DAILY_LIMIT, count)));
     };
     void refreshClaims();
     const timer = window.setInterval(() => void refreshClaims(), 60_000);
@@ -53,11 +52,13 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
         return;
       }
 
-      const nextClaims = claims + 1;
+      const nextClaims = Math.min(DAILY_LIMIT, claims + 1);
       await playgamaService.saveDailyRewardClaims(getTodayKey(), nextClaims);
       setClaims(nextClaims);
-      onReward(DAILY_REWARD);
-      setMessage('Recompensa confirmada: 200 moedas adicionadas!');
+      onReward(COINS_PER_VIDEO);
+      setMessage(
+        `Vídeo confirmado: +${COINS_PER_VIDEO} moedas adicionadas! (${nextClaims}/${DAILY_LIMIT} vídeos · ${nextClaims * COINS_PER_VIDEO}/${TOTAL_DAILY_COINS} moedas hoje)`
+      );
     } catch {
       setMessage('Não foi possível confirmar o anúncio. Tente novamente mais tarde.');
     } finally {
@@ -66,37 +67,83 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
   };
 
   return (
-    <section className="w-full max-w-[370px] mx-auto px-2 pb-1 z-30" aria-label="Moedas grátis por vídeo">
-      <button
-        type="button"
-        onClick={handleWatchAd}
-        disabled={!available || loading || limitReached}
-        className="w-full min-h-11 rounded-xl border border-amber-300/50 bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 px-3 py-2 text-left text-white shadow-lg flex items-center gap-3 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
-      >
-        <span className="h-8 w-8 shrink-0 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center">
-          {loading ? <span className="animate-spin">◌</span> : <Play className="h-4 w-4 fill-current" />}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-black uppercase tracking-wide text-amber-200">
-            {limitReached ? 'Recompensa diária utilizada' : 'Assista a um vídeo e ganhe'}
-          </span>
-          <span className="block text-sm font-black">
-            +200 moedas <span className="text-[10px] font-semibold text-white/70">· {claims}/{DAILY_LIMIT} hoje</span>
-          </span>
-        </span>
-        <span className="flex items-center gap-1 rounded-lg bg-amber-400 px-2 py-1 text-[10px] font-black text-slate-950">
-          <Coins className="h-3.5 w-3.5" /> {available ? (loading ? 'AGUARDE' : 'ASSISTIR') : 'EM CONFIGURAÇÃO'}
-        </span>
-      </button>
+    <section
+      className="mb-4 rounded-2xl border border-amber-300/40 bg-gradient-to-r from-amber-950/70 via-slate-900/90 to-orange-950/60 p-3.5 shadow-lg"
+      aria-label="Moedas grátis por vídeo"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-slate-950 shadow-md">
+            {limitReached ? <Check className="h-5 w-5 stroke-[3]" /> : <Play className="h-5 w-5 fill-current" />}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-200">
+                Somente 25 moedas por vídeo
+              </span>
+              <span className="text-[10px] font-bold text-amber-100/80">
+                {claims}/{DAILY_LIMIT} vídeos hoje
+              </span>
+            </div>
+            <h4 className="mt-1 text-sm font-black text-white">
+              {limitReached
+                ? `Limite diário concluído (${TOTAL_DAILY_COINS}/${TOTAL_DAILY_COINS} moedas)`
+                : `Assista a 4 vídeos e ganhe ${TOTAL_DAILY_COINS} moedas`}
+            </h4>
+            <p className="mt-0.5 text-[11px] text-amber-100/80">
+              Você recebe <strong>apenas {COINS_PER_VIDEO} moedas por vídeo</strong> assistido até o final ({earnedToday}/{TOTAL_DAILY_COINS} coletadas hoje).
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleWatchAd}
+          disabled={!available || loading || limitReached}
+          className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-md transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        >
+          <Coins className="h-4 w-4" />
+          {limitReached
+            ? 'CONCLUÍDO'
+            : !available
+            ? 'INDISPONÍVEL'
+            : loading
+            ? 'AGUARDE...'
+            : `ASSISTIR (${claims + 1}/${DAILY_LIMIT})`}
+        </button>
+      </div>
+
+      {/* 4-step progress indicator (25 coins each = 100 total) */}
+      <div className="mt-3 grid grid-cols-4 gap-1.5">
+        {Array.from({ length: DAILY_LIMIT }, (_, idx) => {
+          const done = idx < claims;
+          return (
+            <div
+              key={idx}
+              className={`rounded-lg border px-1 py-1 text-center text-[10px] font-black transition ${
+                done
+                  ? 'border-emerald-300/60 bg-emerald-500/25 text-emerald-200'
+                  : 'border-white/15 bg-black/30 text-white/60'
+              }`}
+            >
+              {done ? '✓ ' : ''}
+              +{COINS_PER_VIDEO} ¢
+            </div>
+          );
+        })}
+      </div>
+
       {message ? (
-        <p role="status" className="mt-1 px-1 text-[10px] font-semibold text-amber-100">{message}</p>
+        <p role="status" className="mt-2 rounded-lg bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-amber-100">
+          {message}
+        </p>
       ) : !available ? (
-        <p className="mt-1 px-1 text-[9px] text-white/60">
+        <p className="mt-2 text-[10px] text-white/60">
           O vídeo recompensado ficará disponível quando o sistema de anúncios estiver pronto.
         </p>
       ) : (
-        <p className="mt-1 flex items-center gap-1 px-1 text-[9px] text-white/60">
-          <ShieldCheck className="h-3 w-3" /> As moedas só são creditadas após a confirmação do anúncio.
+        <p className="mt-2 flex items-center gap-1 text-[10px] text-white/60">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> Cada vídeo confirmado paga exatamente {COINS_PER_VIDEO} moedas (máx. {TOTAL_DAILY_COINS} moedas/dia em {DAILY_LIMIT} vídeos).
         </p>
       )}
     </section>

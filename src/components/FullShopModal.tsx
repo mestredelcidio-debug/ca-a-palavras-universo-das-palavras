@@ -21,6 +21,7 @@ import { THEMES, AVATARS } from '../data/themes';
 import { SHOP_BUNDLES, VIDEO_REWARD_BUNDLES } from '../data/shopBundles';
 import { ShopItemArtwork, SHOP_COSMIC_HERO_IMAGE } from './ShopItemArtwork';
 import { VideoRewardBundleCard } from './VideoRewardBundleCard';
+import { GameplayRewardAd } from './GameplayRewardAd';
 import type { VideoBundleProgress, VideoBundleWatchResult } from '../utils/videoBundleProgress';
 
 type ShopCategory = 'destaques' | 'itens' | 'avatares' | 'temas' | 'combos';
@@ -44,6 +45,7 @@ interface FullShopModalProps {
   currentAvatar: string;
   onPurchase: (item: ShopPurchase) => void;
   onEquip: (category: 'theme' | 'avatar', id: string) => void;
+  onEarnCoins?: (coins: number) => void;
   videoBundleProgress: VideoBundleProgress;
   onWatchVideoBundle: (bundleId: string) => Promise<VideoBundleWatchResult>;
 }
@@ -69,6 +71,7 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
   currentAvatar,
   onPurchase,
   onEquip,
+  onEarnCoins,
   videoBundleProgress,
   onWatchVideoBundle,
 }) => {
@@ -406,6 +409,10 @@ export const FullShopModal: React.FC<FullShopModalProps> = ({
                   </div>
                 </div>
               </section>
+            )}
+
+            {onEarnCoins && (category === 'destaques' || category === 'combos') && (
+              <GameplayRewardAd onReward={onEarnCoins} />
             )}
 
             <div className="mb-3 flex items-center justify-between">

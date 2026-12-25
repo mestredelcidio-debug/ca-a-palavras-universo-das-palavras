@@ -335,7 +335,7 @@ export class PlaygamaService {
       const saved = await this.bridge.storage.get('universo_daily_rewarded_claims_v1', true);
       const value = typeof saved === 'string' ? JSON.parse(saved) : saved;
       return value && value.date === date && Number.isFinite(value.claims)
-        ? Math.max(0, Math.min(3, Number(value.claims)))
+        ? Math.max(0, Math.min(4, Number(value.claims)))
         : 0;
     } catch {
       return 0;
@@ -345,7 +345,7 @@ export class PlaygamaService {
   public async saveDailyRewardClaims(date: string, claims: number): Promise<void> {
     if (!await this.init() || !this.bridge) return;
     try {
-      await this.bridge.storage.set('universo_daily_rewarded_claims_v1', { date, claims: Math.max(0, Math.min(3, claims)) });
+      await this.bridge.storage.set('universo_daily_rewarded_claims_v1', { date, claims: Math.max(0, Math.min(4, claims)) });
     } catch (error) {
       console.warn('[Playgama Bridge] Could not save rewarded-ad daily limit:', error);
     }
