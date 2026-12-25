@@ -39,3 +39,5 @@ jobs:
           path: dist-playgama/
           if-no-files-found: error
           retention-days: 14
+
+# Re-run full validation after audio integration.
