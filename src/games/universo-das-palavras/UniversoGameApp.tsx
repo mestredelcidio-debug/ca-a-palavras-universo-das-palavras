@@ -203,9 +203,17 @@ export const UniversoGameApp: React.FC = () => {
         remote?.profile && (!hasLocalProgress || (localUpdatedAt > 0 && remoteUpdatedAt > localUpdatedAt))
       );
 
+      const resolvedSettings: GameSettings = remote?.settings
+        ? {
+            ...remote.settings,
+            musicEnabled: remote.settings.musicEnabled ?? true,
+            musicVolume: remote.settings.musicVolume ?? 0.18,
+          }
+        : settings;
+      if (remote?.settings) setSettings(resolvedSettings);
+
       if (restoreRemote && remote?.profile) {
         setProfile(normalizeStoredProfile(remote.profile));
-        if (remote.settings) setSettings({ ...remote.settings, musicEnabled: remote.settings.musicEnabled ?? true, musicVolume: remote.settings.musicVolume ?? 0.18 });
         if (Array.isArray(remote.globalMissions)) setGlobalMissions(remote.globalMissions);
         if (remote.chapterMissionsMap && typeof remote.chapterMissionsMap === 'object') {
           setChapterMissionsMap(remote.chapterMissionsMap);
@@ -216,19 +224,11 @@ export const UniversoGameApp: React.FC = () => {
           videoBundleProgressRef.current = remote.videoBundleProgress;
         }
       } else {
-        if (!remote?.settings) {
-          const language = (playgamaService.getLanguage() || '').toLowerCase().slice(0, 2);
-          const supported = ['pt', 'en', 'fr', 'es', 'de', 'it', 'id', 'ru', 'pl', 'tr'];
-          if (supported.includes(language)) {
-            setSettings((current) => ({ ...current, language: language as GameSettings['language'] }));
-          }
-        }
-
         await playgamaService.saveProgress({
           version: 1,
           savedAt: new Date().toISOString(),
           profile,
-          settings,
+          settings: resolvedSettings,
           globalMissions,
           chapterMissionsMap,
           claimedChapters,
