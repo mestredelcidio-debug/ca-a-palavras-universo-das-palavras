@@ -36,6 +36,10 @@ export default defineConfig(({ mode }) => {
         ? [
             { find: '@', replacement: path.resolve(import.meta.dirname, '.') },
             {
+              find: '@capacitor/core',
+              replacement: path.resolve(import.meta.dirname, 'src/lib/capacitor-core.playgama.ts'),
+            },
+            {
               find: '@supabase/supabase-js',
               replacement: path.resolve(import.meta.dirname, 'src/lib/supabase-client.playgama.ts'),
             },
