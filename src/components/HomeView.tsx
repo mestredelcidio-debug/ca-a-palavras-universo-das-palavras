@@ -141,9 +141,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full min-h-screen flex flex-col justify-between overflow-y-auto select-none pb-2 scrollbar-none">
+    <div className="relative w-full h-full min-h-0 flex flex-col justify-between overflow-hidden select-none">
       {/* 1. TOP HEADER */}
-      <header className="w-full max-w-md mx-auto flex items-center justify-between px-4 pt-3 z-30 shrink-0">
+      <header className="w-full max-w-md mx-auto flex items-center justify-between px-3 pt-2 pb-1 z-30 shrink-0">
         <div className="flex items-center gap-2.5">
           {(() => {
             const activeAvatar = AVATARS.find(a => a.id === currentAvatar) || AVATARS[0];
@@ -203,12 +203,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <CoinPill coins={coins} onOpenRewardBoxes={onOpenFullShop} />
       </header>
 
+      {/* MIDDLE CONTENT — fits cleanly inside viewport without pushing bottom nav off-screen */}
+      <div className="flex-1 min-h-0 w-full flex flex-col justify-evenly overflow-y-auto overflow-x-hidden py-1 scrollbar-none">
       {/* 2. SEGMENT SWITCHER: CAMPANHA | 15 MODOS */}
-      <div className="w-full max-w-[390px] mx-auto px-3 mt-2.5 z-20">
+      <div className="w-full max-w-[390px] mx-auto px-3 z-20 shrink-0">
         <div className="w-full p-1 bg-slate-900/85 backdrop-blur-md rounded-2xl border border-white/30 shadow-xl flex items-center gap-1">
           <button
             onClick={() => setActiveSegment('campaign')}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-display font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-display font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
               activeSegment === 'campaign'
                 ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md'
                 : 'text-white/70 hover:text-white'
@@ -220,7 +222,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           <button
             onClick={() => setActiveSegment('special_modes')}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-display font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer relative ${
+            className={`flex-1 py-1.5 px-3 rounded-xl text-xs font-display font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer relative ${
               activeSegment === 'special_modes'
                 ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 shadow-md'
                 : 'text-white/70 hover:text-white'
@@ -238,10 +240,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {activeSegment === 'campaign' && (
         <div className="w-full flex flex-col gap-1.5 animate-fadeIn">
           {/* 3. CAPÍTULO EM CIMA */}
-          <div className="w-full max-w-[390px] mx-auto px-3 mt-1 z-20">
+          <div className="w-full max-w-[390px] mx-auto px-3 z-20">
             <div
               onClick={onOpenChapters}
-              className="relative w-full rounded-2xl bg-gradient-to-r from-slate-900/90 via-slate-800/90 to-blue-950/90 backdrop-blur-md border border-white/40 shadow-xl p-3 flex items-center justify-between cursor-pointer hover:border-amber-400/70 transition-all"
+              className="relative w-full rounded-2xl bg-gradient-to-r from-slate-900/90 via-slate-800/90 to-blue-950/90 backdrop-blur-md border border-white/40 shadow-xl p-2.5 flex items-center justify-between cursor-pointer hover:border-amber-400/70 transition-all"
             >
               <div className="flex items-center gap-2.5">
                 <div
@@ -287,8 +289,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           {/* 4. PERCURSO DE FASES DO CAPÍTULO */}
-          <div className="w-full max-w-[390px] mx-auto px-3 my-1 z-20">
-            <div className="w-full rounded-2xl bg-white/85 backdrop-blur-md p-3 shadow-xl border border-white/70 flex flex-col gap-2">
+          <div className="w-full max-w-[390px] mx-auto px-3 z-20">
+            <div className="w-full rounded-2xl bg-white/85 backdrop-blur-md p-2.5 shadow-xl border border-white/70 flex flex-col gap-1.5">
               <div className="flex items-center justify-between px-1">
                 <span className="font-display font-black text-xs text-blue-950 uppercase tracking-wide">
                   Percurso da Campanha
@@ -299,7 +301,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
 
               {/* Level Nodes Horizontal Trail */}
-              <div className="flex items-center gap-2 overflow-x-auto py-2 px-1 scrollbar-none">
+              <div className="flex items-center gap-2 overflow-x-auto py-1 px-1 scrollbar-none">
                 {chapterLevels.map(lvl => {
                   const isDone = !!completedLevels[lvl];
                   const isSelected = lvl === activePlayLevel;
@@ -310,7 +312,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       key={lvl}
                       onClick={() => isUnlocked && onSelectLevelNode(lvl)}
                       disabled={!isUnlocked}
-                      className={`shrink-0 w-12 h-14 rounded-2xl flex flex-col items-center justify-between p-1 shadow-md transition-all relative ${
+                      className={`shrink-0 w-11 h-12 rounded-2xl flex flex-col items-center justify-between p-1 shadow-md transition-all relative ${
                         isSelected
                           ? 'bg-gradient-to-b from-blue-600 to-indigo-700 text-white ring-3 ring-amber-400 scale-105 shadow-blue-500/40'
                           : isDone
@@ -352,10 +354,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           {/* 5. MISSÃO ATIVA DA CAMPANHA */}
           {activeMission && (
-            <div className="w-full max-w-[390px] mx-auto px-3 my-0.5 z-20">
+            <div className="w-full max-w-[390px] mx-auto px-3 z-20">
               <div
                 onClick={onOpenMissions}
-                className="w-full rounded-2xl bg-gradient-to-r from-slate-900/90 via-sky-950/80 to-slate-900/90 backdrop-blur-md p-2.5 border border-sky-400/40 shadow-xl cursor-pointer hover:border-amber-400/60 transition-all flex flex-col gap-1 relative"
+                className="w-full rounded-2xl bg-gradient-to-r from-slate-900/90 via-sky-950/80 to-slate-900/90 backdrop-blur-md p-2 border border-sky-400/40 shadow-xl cursor-pointer hover:border-amber-400/60 transition-all flex flex-col gap-1 relative"
               >
                 {hasUnclaimedMissions && (
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping absolute -top-1 -right-1" />
@@ -372,7 +374,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </span>
                 </div>
 
-                <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden border border-white/20">
+                <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden border border-white/20">
                   <div
                     className="h-full rounded-full bg-gradient-to-r from-sky-400 to-amber-400 transition-all duration-500"
                     style={{
@@ -395,13 +397,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           )}
 
           {/* 6. 5 CAIXAS DE RECOMPENSAS / ANÚNCIOS (GANHE MOEDAS GRÁTIS) */}
-          <div className="w-full max-w-[390px] mx-auto px-3 my-1 z-20">
+          <div className="w-full max-w-[390px] mx-auto px-3 z-20">
             <button
               onClick={onOpenRewardBoxes}
-              className="w-full p-2.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-xl border-2 border-amber-300 flex items-center justify-between gap-2.5 active:scale-95 transition-all cursor-pointer group"
+              className="w-full p-2 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-xl border-2 border-amber-300 flex items-center justify-between gap-2 active:scale-95 transition-all cursor-pointer group"
             >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-slate-950 text-amber-300 flex items-center justify-center shadow-md shrink-0 border border-amber-300/40 font-black text-xl">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-slate-950 text-amber-300 flex items-center justify-center shadow-md shrink-0 border border-amber-300/40 font-black text-lg">
                   🎁
                 </div>
                 <div className="text-left min-w-0">
@@ -413,13 +415,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       5-10 vídeos · depois 2-3
                     </span>
                   </div>
-                  <h4 className="font-display font-black text-xs sm:text-sm text-slate-950 truncate drop-shadow-sm">
+                  <h4 className="font-display font-black text-xs text-slate-950 truncate drop-shadow-sm">
                     Personagem, Tema, Moedas e Itens!
                   </h4>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1 shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-950 text-amber-300 font-display font-black text-xs shadow">
+              <div className="flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-xl bg-slate-950 text-amber-300 font-display font-black text-[11px] shadow">
                 <span>ABRIR</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
@@ -427,10 +429,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           {/* BOTÃO JOGAR FASE DA CAMPANHA */}
-          <div className="w-full max-w-[390px] mx-auto px-3 my-1.5 z-20">
+          <div className="w-full max-w-[390px] mx-auto px-3 pt-0.5 z-20">
             <button
               onClick={onPlayLevel}
-              className="w-full h-14 rounded-full bg-gradient-to-b from-[#34d353] via-[#22c543] to-[#15803d] border-2 border-emerald-200/90 text-white font-display font-black text-xl tracking-wide uppercase shadow-[0_5px_0_#0f5127,0_10px_20px_rgba(0,0,0,0.4)] hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_#0f5127] transition-all flex items-center justify-center text-center drop-shadow-md relative overflow-hidden cursor-pointer"
+              className="w-full h-12 rounded-full bg-gradient-to-b from-[#34d353] via-[#22c543] to-[#15803d] border-2 border-emerald-200/90 text-white font-display font-black text-lg tracking-wide uppercase shadow-[0_4px_0_#0f5127,0_8px_16px_rgba(0,0,0,0.4)] hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_#0f5127] transition-all flex items-center justify-center text-center drop-shadow-md relative overflow-hidden cursor-pointer"
             >
               <div className="absolute top-0 inset-x-0 h-1/2 bg-gradient-to-b from-white/35 to-transparent rounded-t-full pointer-events-none" />
               <span className="relative z-10 drop-shadow-[0_2px_2px_rgba(0,0,0,0.5)]">
@@ -562,10 +564,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           {/* BOTÃO JOGAR O MODO ESPECIAL SELECIONADO */}
-          <div className="w-full max-w-[390px] mx-auto px-3 my-1.5 z-20">
+          <div className="w-full max-w-[390px] mx-auto px-3 pt-0.5 z-20">
             <button
               onClick={() => (onPlaySpecialMode ? onPlaySpecialMode(selectedMode) : onPlayLevel())}
-              className="w-full h-14 rounded-full bg-gradient-to-b from-amber-400 via-yellow-400 to-amber-500 border-2 border-yellow-200 text-slate-950 font-display font-black text-lg tracking-wide uppercase shadow-[0_5px_0_#92400e,0_10px_20px_rgba(0,0,0,0.4)] hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_#92400e] transition-all flex items-center justify-center text-center drop-shadow-md relative overflow-hidden cursor-pointer"
+              className="w-full h-12 rounded-full bg-gradient-to-b from-amber-400 via-yellow-400 to-amber-500 border-2 border-yellow-200 text-slate-950 font-display font-black text-base tracking-wide uppercase shadow-[0_4px_0_#92400e,0_8px_16px_rgba(0,0,0,0.4)] hover:brightness-105 active:translate-y-1 active:shadow-[0_2px_0_#92400e] transition-all flex items-center justify-center text-center drop-shadow-md relative overflow-hidden cursor-pointer"
             >
               <div className="absolute top-0 inset-x-0 h-1/2 bg-gradient-to-b from-white/40 to-transparent rounded-t-full pointer-events-none" />
               <span className="relative z-10 flex items-center justify-center gap-2">
@@ -576,9 +578,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
       )}
+      </div>
 
-      {/* 7. BOTTOM NAVIGATION BAR */}
-      <nav className="w-full bg-[#182f4d] border-t-2 border-blue-400/40 px-5 py-2 z-30 shrink-0 mt-auto">
+      {/* 7. BOTTOM NAVIGATION BAR — pinned inside viewport */}
+      <nav className="w-full bg-[#182f4d] border-t-2 border-blue-400/40 px-5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] z-30 shrink-0">
         <div className="w-full max-w-sm mx-auto flex items-center justify-around relative">
           <button
             onClick={() => setActiveSegment('campaign')}
@@ -587,12 +590,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
             }`}
             title="Tela Inicial da Campanha"
           >
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md">
-              <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md">
+              <svg viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5">
                 <path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z" />
               </svg>
             </div>
-            <span className="text-[10px]">Início</span>
+            <span className="text-[10px] leading-tight">Início</span>
           </button>
 
           <button
@@ -600,12 +603,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
             className="flex flex-col items-center gap-0.5 text-sky-200/80 hover:text-white font-bold active:scale-95 cursor-pointer relative"
             title="Presentes e Desafios Diários"
           >
-            <div className="w-10 h-10 rounded-xl bg-[#23436d] hover:bg-[#2b5285] flex items-center justify-center shadow-md">
+            <div className="w-9 h-9 rounded-xl bg-[#23436d] hover:bg-[#2b5285] flex items-center justify-center shadow-md">
               <Gift className="w-5 h-5 text-amber-300 fill-amber-300/40" />
             </div>
-            <span className="text-[10px]">Diários</span>
+            <span className="text-[10px] leading-tight">Diários</span>
             {hasDailyGiftReady && (
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-900 animate-pulse absolute -top-1 right-2" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-900 animate-pulse absolute -top-0.5 right-1" />
             )}
           </button>
         </div>

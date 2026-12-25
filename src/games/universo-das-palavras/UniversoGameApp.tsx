@@ -724,7 +724,11 @@ export const UniversoGameApp: React.FC = () => {
   void CHAPTERS;
 
   return (
-    <div className="relative min-h-[100dvh] w-full flex flex-col items-center justify-start overflow-hidden bg-slate-950 font-body">
+    <div
+      className={`relative w-full flex flex-col items-center justify-start overflow-hidden bg-slate-950 font-body ${
+        currentTab === 'home' ? 'h-[100dvh]' : 'min-h-[100dvh]'
+      }`}
+    >
       <div
         className="fixed inset-0 w-full h-full bg-cover bg-center transition-all duration-700 pointer-events-none"
         style={{
@@ -740,7 +744,11 @@ export const UniversoGameApp: React.FC = () => {
         }}
       />
 
-      <div className="relative z-10 w-full max-w-md flex-1 flex flex-col items-center justify-between p-2 sm:p-4">
+      <div
+        className={`relative z-10 w-full max-w-md flex-1 min-h-0 flex flex-col items-center justify-between ${
+          currentTab === 'home' ? 'h-full p-0' : 'p-2 sm:p-4'
+        }`}
+      >
         {currentTab === 'home' && (
           <HomeView
             currentLevel={profile.currentLevel || 1}
