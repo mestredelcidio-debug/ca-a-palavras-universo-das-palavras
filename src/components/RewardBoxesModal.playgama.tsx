@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Play, Check, Film, Gift, Lock, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { REWARD_BOXES, RewardBox } from '../data/rewardBoxes';
