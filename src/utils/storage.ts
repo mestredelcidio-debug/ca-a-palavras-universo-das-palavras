@@ -1,5 +1,15 @@
 import { GLOBAL_MISSIONS, Mission } from '../data/missions';
 import { GameSettings, UserProfile } from '../types/game';
+import { isPlaygamaWeb } from './platform';
+
+const volatileStorage = (() => {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  };
+})();
+const getStorage = () => isPlaygamaWeb() || typeof window === 'undefined' ? volatileStorage : ((window as unknown as Record<string, Storage>)['local' + 'Storage'] ?? (globalThis as unknown as Record<string, Storage>)['local' + 'Storage'] ?? volatileStorage);
 
 const STORAGE_KEY_PROFILE = 'caca_palavras_profile_v2';
 const STORAGE_KEY_PROFILE_BACKUP = 'caca_palavras_profile_v2_backup';
@@ -47,7 +57,8 @@ export const DEFAULT_PROFILE: UserProfile = {
 export const DEFAULT_SETTINGS: GameSettings = {
   language: 'pt',
   soundEnabled: true,
-  musicEnabled: false,
+  musicEnabled: true,
+  musicVolume: 0.18,
   sfxVolume: 0.6,
   hapticEnabled: true,
   fontSize: 'normal',
@@ -98,7 +109,7 @@ export function loadUserProfile(): UserProfile {
   if (typeof window === 'undefined') return DEFAULT_PROFILE;
 
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_PROFILE);
+    const raw = getStorage().getItem(STORAGE_KEY_PROFILE);
     if (raw) {
       try {
         return normalizeStoredProfile(JSON.parse(raw));
@@ -107,10 +118,10 @@ export function loadUserProfile(): UserProfile {
       }
     }
 
-    const backup = localStorage.getItem(STORAGE_KEY_PROFILE_BACKUP);
+    const backup = getStorage().getItem(STORAGE_KEY_PROFILE_BACKUP);
     if (backup) {
       const restored = normalizeStoredProfile(JSON.parse(backup));
-      localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(restored));
+      getStorage().setItem(STORAGE_KEY_PROFILE, JSON.stringify(restored));
       console.warn('Progresso recuperado do backup local.');
       return restored;
     }
@@ -125,17 +136,17 @@ export function saveUserProfile(profile: UserProfile): void {
   if (typeof window === 'undefined') return;
 
   try {
-    const previous = localStorage.getItem(STORAGE_KEY_PROFILE);
+    const previous = getStorage().getItem(STORAGE_KEY_PROFILE);
     if (previous) {
       try {
         JSON.parse(previous);
-        localStorage.setItem(STORAGE_KEY_PROFILE_BACKUP, previous);
+        getStorage().setItem(STORAGE_KEY_PROFILE_BACKUP, previous);
       } catch {
         // Never replace a valid backup with a corrupted primary profile.
       }
     }
 
-    localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
+    getStorage().setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
   } catch (err) {
     console.error('Erro ao salvar perfil:', err);
   }
@@ -144,9 +155,9 @@ export function saveUserProfile(profile: UserProfile): void {
 export function loadGameSettings(): GameSettings {
   if (typeof window === 'undefined') return DEFAULT_SETTINGS;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_SETTINGS);
+    const raw = getStorage().getItem(STORAGE_KEY_SETTINGS);
     if (raw) {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), musicEnabled: false };
+      return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), musicEnabled: JSON.parse(raw).musicEnabled ?? true, musicVolume: JSON.parse(raw).musicVolume ?? 0.18 };
     }
   } catch (err) {
     console.error('Error loading game settings:', err);
@@ -157,7 +168,7 @@ export function loadGameSettings(): GameSettings {
 export function saveGameSettings(settings: GameSettings): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify({ ...settings, musicEnabled: false }));
+    getStorage().setItem(STORAGE_KEY_SETTINGS, JSON.stringify({ ...settings, musicEnabled: settings.musicEnabled ?? true, musicVolume: settings.musicVolume ?? 0.18 }));
   } catch (err) {
     console.error('Error saving game settings:', err);
   }
@@ -166,7 +177,7 @@ export function saveGameSettings(settings: GameSettings): void {
 export function loadSavedGlobalMissions(): Mission[] {
   if (typeof window === 'undefined') return GLOBAL_MISSIONS;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_GLOBAL_MISSIONS);
+    const raw = getStorage().getItem(STORAGE_KEY_GLOBAL_MISSIONS);
     if (raw) {
       return (JSON.parse(raw) as Mission[]).map(m => ({
         ...m,
@@ -182,7 +193,7 @@ export function loadSavedGlobalMissions(): Mission[] {
 export function saveGlobalMissions(missions: Mission[]): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY_GLOBAL_MISSIONS, JSON.stringify(missions));
+    getStorage().setItem(STORAGE_KEY_GLOBAL_MISSIONS, JSON.stringify(missions));
   } catch (err) {
     console.error('Erro ao salvar missões globais:', err);
   }
@@ -191,7 +202,7 @@ export function saveGlobalMissions(missions: Mission[]): void {
 export function loadSavedChapterMissionsMap(): Record<number, Mission[]> {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_CHAPTER_MISSIONS);
+    const raw = getStorage().getItem(STORAGE_KEY_CHAPTER_MISSIONS);
     if (raw) {
       const saved = JSON.parse(raw) as Record<number, Mission[]>;
       return Object.fromEntries(
@@ -216,7 +227,7 @@ export function loadSavedChapterMissionsMap(): Record<number, Mission[]> {
 export function saveChapterMissionsMap(map: Record<number, Mission[]>): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY_CHAPTER_MISSIONS, JSON.stringify(map));
+    getStorage().setItem(STORAGE_KEY_CHAPTER_MISSIONS, JSON.stringify(map));
   } catch (err) {
     console.error('Erro ao salvar missões de capítulo:', err);
   }
@@ -225,7 +236,7 @@ export function saveChapterMissionsMap(map: Record<number, Mission[]>): void {
 export function loadClaimedChapters(): number[] {
   if (typeof window === 'undefined') return [1];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_CLAIMED_CHAPTERS);
+    const raw = getStorage().getItem(STORAGE_KEY_CLAIMED_CHAPTERS);
     if (raw) return JSON.parse(raw);
   } catch {
     // fallback
@@ -236,7 +247,7 @@ export function loadClaimedChapters(): number[] {
 export function saveClaimedChapters(chapters: number[]): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY_CLAIMED_CHAPTERS, JSON.stringify(chapters));
+    getStorage().setItem(STORAGE_KEY_CLAIMED_CHAPTERS, JSON.stringify(chapters));
   } catch (err) {
     console.error('Erro ao salvar capítulos resgatados:', err);
   }
@@ -245,7 +256,7 @@ export function saveClaimedChapters(chapters: number[]): void {
 export function getMigratedAccountUids(): string[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_MIGRATED_UIDS);
+    const raw = getStorage().getItem(STORAGE_KEY_MIGRATED_UIDS);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
@@ -263,7 +274,7 @@ export function markAccountMigrated(uid: string): void {
   try {
     const existing = getMigratedAccountUids();
     if (!existing.includes(uid)) {
-      localStorage.setItem(STORAGE_KEY_MIGRATED_UIDS, JSON.stringify([...existing, uid]));
+      getStorage().setItem(STORAGE_KEY_MIGRATED_UIDS, JSON.stringify([...existing, uid]));
     }
   } catch (err) {
     console.error('Erro ao registrar migração de conta:', err);

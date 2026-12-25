@@ -135,6 +135,11 @@ export class PlaygamaService {
     return this.getRuntime() !== null;
   }
 
+  public isExternalLinksAllowed(): boolean {
+    const platform = this.bridge?.platform as { isExternalLinksAllowed?: boolean } | undefined;
+    return platform?.isExternalLinksAllowed === true;
+  }
+
   public getLanguage(): string {
     return this.bridge?.platform.language || '';
   }
@@ -289,6 +294,50 @@ export class PlaygamaService {
     } catch (error) {
       console.warn('[Playgama Bridge] Could not load platform progress:', error);
       return null;
+    }
+  }
+
+  public async loadDailyRewardBoxClaims(date: string): Promise<number[]> {
+    if (!await this.init() || !this.bridge) return [];
+    try {
+      const saved = await this.bridge.storage.get('universo_daily_reward_box_claims_v1', true);
+      const value = typeof saved === 'string' ? JSON.parse(saved) : saved;
+      return value && value.date === date && Array.isArray(value.claims)
+        ? value.claims.filter((id: unknown) => typeof id === 'number')
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  public async saveDailyRewardBoxClaims(date: string, claims: number[]): Promise<void> {
+    if (!await this.init() || !this.bridge) return;
+    try {
+      await this.bridge.storage.set('universo_daily_reward_box_claims_v1', { date, claims });
+    } catch (error) {
+      console.warn('[Playgama Bridge] Could not save daily reward-box claims:', error);
+    }
+  }
+
+  public async loadDailyRewardClaims(date: string): Promise<number> {
+    if (!await this.init() || !this.bridge) return 0;
+    try {
+      const saved = await this.bridge.storage.get('universo_daily_rewarded_claims_v1', true);
+      const value = typeof saved === 'string' ? JSON.parse(saved) : saved;
+      return value && value.date === date && Number.isFinite(value.claims)
+        ? Math.max(0, Math.min(3, Number(value.claims)))
+        : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  public async saveDailyRewardClaims(date: string, claims: number): Promise<void> {
+    if (!await this.init() || !this.bridge) return;
+    try {
+      await this.bridge.storage.set('universo_daily_rewarded_claims_v1', { date, claims: Math.max(0, Math.min(3, claims)) });
+    } catch (error) {
+      console.warn('[Playgama Bridge] Could not save rewarded-ad daily limit:', error);
     }
   }
 

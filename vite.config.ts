@@ -36,8 +36,36 @@ export default defineConfig(({ mode }) => {
         ? [
             { find: '@', replacement: path.resolve(import.meta.dirname, '.') },
             {
+              find: '@capacitor/core',
+              replacement: path.resolve(import.meta.dirname, 'src/lib/capacitor-core.playgama.ts'),
+            },
+            {
+              find: '@supabase/supabase-js',
+              replacement: path.resolve(import.meta.dirname, 'src/lib/supabase-client.playgama.ts'),
+            },
+            {
+              find: /^\.\/GameplayRewardAd$/,
+              replacement: path.resolve(import.meta.dirname, 'src/components/GameplayRewardAd.playgama.tsx'),
+            },
+            {
               find: /^\.\/MatchFooterAd$/,
               replacement: path.resolve(import.meta.dirname, 'src/components/MatchFooterAd.playgama.tsx'),
+            },
+            {
+              find: /^(\.\.\/)+components\/SettingsModal$/,
+              replacement: path.resolve(import.meta.dirname, 'src/components/SettingsModal.playgama.tsx'),
+            },
+            {
+              find: /^(\.\.\/)+components\/RewardBoxesModal$/,
+              replacement: path.resolve(import.meta.dirname, 'src/components/RewardBoxesModal.playgama.tsx'),
+            },
+            {
+              find: /^(\.\.\/)+utils\/storage$/,
+              replacement: path.resolve(import.meta.dirname, 'src/utils/storage.playgama.ts'),
+            },
+            {
+              find: /^(\.\.\/)+utils\/videoBundleProgress$/,
+              replacement: path.resolve(import.meta.dirname, 'src/utils/videoBundleProgress.playgama.ts'),
             },
             {
               find: /^(\.\.\/)+services\/AdManager$/,

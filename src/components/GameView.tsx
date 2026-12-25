@@ -50,6 +50,7 @@ interface GameViewProps {
   puzzle: PuzzleData;
   coins: number;
   soundEnabled: boolean;
+  soundVolume?: number;
   activeMode?: GameModeDefinition | null;
   onGoHome: () => void;
   onOpenProfile: () => void;
@@ -72,6 +73,7 @@ export const GameView: React.FC<GameViewProps> = ({
   puzzle,
   coins,
   soundEnabled,
+  soundVolume = 0.6,
   activeMode = null,
   onGoHome,
   onOpenProfile,
@@ -458,7 +460,7 @@ export const GameView: React.FC<GameViewProps> = ({
 
     const path = calculateLinePath(startCell, cell);
     if (path.length !== selectedPath.length) {
-      playLetterTick(soundEnabled, 0.35);
+      playLetterTick(soundEnabled, soundVolume * 0.58);
     }
     setSelectedPath(path);
 
@@ -577,7 +579,7 @@ export const GameView: React.FC<GameViewProps> = ({
         const color = highlightColors[foundPaths.length % highlightColors.length];
         setFoundPaths(prev => [...prev, { word: matchedWord.cleanDisplay, path: matchedWord.path, color }]);
 
-        playWordFoundChime(soundEnabled, 0.7);
+        playWordFoundChime(soundEnabled, soundVolume * 0.9);
 
         // MODE 1 ABISMO: Push back abyss by 18%
         if (activeMode?.id === 1) {
@@ -641,7 +643,7 @@ export const GameView: React.FC<GameViewProps> = ({
     const target = puzzle.words.find(word => !foundWords.has(word.cleanDisplay));
     setAvatarAbilityUsed(true);
     setAvatarPromptOpen(false);
-    playHintSparkle(soundEnabled, 0.9);
+    playHintSparkle(soundEnabled, soundVolume * 0.9);
 
     const hasCountdown = Boolean(
       activeMode?.hasTimer || activeMode?.id === 1 || activeMode?.id === 7 || activeMode?.id === 15
@@ -708,7 +710,7 @@ export const GameView: React.FC<GameViewProps> = ({
     // A partida só aplica o efeito depois que o inventário confirma e consome uma unidade.
     if (!onUseConsumable || !onUseConsumable(activeMode.consumableItem)) return;
 
-    playHintSparkle(soundEnabled, 0.8);
+    playHintSparkle(soundEnabled, soundVolume * 0.8);
     confetti({ particleCount: 40, spread: 60, origin: { y: 0.7 } });
 
     switch (activeMode.id) {
@@ -768,7 +770,7 @@ export const GameView: React.FC<GameViewProps> = ({
     // Não existe uso grátis: uma unidade comprada precisa ser consumida antes do efeito.
     if (!onUsePowerup || !onUsePowerup(powerup)) return;
 
-    playHintSparkle(soundEnabled, 0.85);
+    playHintSparkle(soundEnabled, soundVolume * 0.85);
 
     // Apply facility effect
     switch (powerup.id) {

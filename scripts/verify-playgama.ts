@@ -5,9 +5,15 @@ const htmlPath = 'dist-playgama/index.html';
 const configPath = 'dist-playgama/playgama-bridge-config.json';
 assert.ok(existsSync(htmlPath), 'Playgama HTML5 build must exist');
 assert.ok(existsSync(configPath), 'Bridge config must be copied beside index.html');
+const requiredAudio = ['cosmic-letters.mp3', 'letter-select.mp3', 'word-found.mp3', 'level-complete.mp3', 'button-click.mp3'];
+for (const file of requiredAudio) {
+  assert.ok(existsSync(`dist-playgama/audio/${file}`), `Playgama build must include bundled audio asset: ${file}`);
+}
 
 const html = readFileSync(htmlPath, 'utf8');
 assert.ok(html.includes('https://bridge.playgama.com/v2/stable/playgama-bridge.js'), 'Build must load the official Bridge SDK');
+const scriptTags = [...html.matchAll(/<script\b[^>]*>/g)].map((match) => match[0]);
+assert.ok(scriptTags[0]?.includes('bridge.playgama.com/v2/stable/playgama-bridge.js'), 'Bridge SDK must be the first script in the document');
 assert.ok(html.includes('src="./assets/') || html.includes("src='./assets/"), 'Hosted build must use relative asset paths');
 
 const bridgeConfig = JSON.parse(readFileSync(configPath, 'utf8'));
@@ -24,6 +30,7 @@ const bundle = jsFiles.map((file) => readFileSync(`dist-playgama/assets/${file}`
 assert.ok(!bundle.includes('acscdn.com'), 'Build must not bundle third-party Adcash scripts');
 assert.ok(!bundle.includes('ca-app-pub-'), 'Build must not bundle native AdMob identifiers');
 assert.ok(!bundle.includes('FacebookLogin'), 'Build must not bundle native Meta SDK integration');
+assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/i.test(bundle), 'Playgama build must use Bridge Storage only, never browser persistence APIs');
 
 const scanFiles = [
   'src',
@@ -68,4 +75,4 @@ const androidAds = readFileSync('src/services/AdManager.ts', 'utf8');
 assert.ok(androidAds.includes('AdMob.showRewardVideoAd'), 'Native Android rewarded AdMob must be preserved');
 assert.ok(androidAds.includes('AdMob.showBanner'), 'Native Android banner AdMob must be preserved');
 
-console.log('PLAYGAMA BUILD OK: Bridge SDK, interstitial/rewarded/banner/advanced-banner ads, platform progress storage, responsive ad placements, relative paths, and Android isolation verified.');
+console.log('PLAYGAMA BUILD OK: Bridge SDK, bundled music and sound effects, interstitial/rewarded/banner/advanced-banner ads, platform progress storage, responsive ad placements, relative paths, and Android isolation verified.');

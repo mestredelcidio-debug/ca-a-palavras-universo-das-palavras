@@ -106,6 +106,7 @@ export interface GameSettings {
   language: SupportedLanguage;
   soundEnabled: boolean;
   musicEnabled: boolean;
+  musicVolume: number;
   sfxVolume: number;
   hapticEnabled: boolean;
   fontSize: 'normal' | 'large' | 'extralarge';

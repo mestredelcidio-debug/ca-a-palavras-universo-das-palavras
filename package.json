@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
+    "prebuild": "node scripts/download-game-audio.mjs",
     "build:web": "vite build",
+    "prebuild:web": "node scripts/download-game-audio.mjs",
     "build:android": "vite build --mode android",
+    "prebuild:android": "node scripts/download-game-audio.mjs",
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist dist-playgama server.js",
@@ -15,6 +18,7 @@
     "lint:rules": "echo 'Firestore rules removed; Supabase RLS is managed in Supabase migrations.'",
     "test:campaign": "tsx scripts/validate-campaign.ts",
     "build:playgama": "vite build --mode playgama",
+    "prebuild:playgama": "node scripts/download-game-audio.mjs",
     "test:playgama": "tsx scripts/verify-playgama.ts"
   },
   "dependencies": {

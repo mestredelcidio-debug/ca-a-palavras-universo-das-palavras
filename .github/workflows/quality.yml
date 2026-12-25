@@ -2,7 +2,7 @@ name: Qualidade do Universo das Palavras
 
 on:
   push:
-    branches: [main, feat/playgama-bridge-migration]
+    branches: [main, feat/playgama-bridge-migration, fix/playgama-storage-bootstrap]
   pull_request:
     branches: [main]
 
@@ -39,3 +39,5 @@ jobs:
           path: dist-playgama/
           if-no-files-found: error
           retention-days: 14
+
+# Re-run full validation after audio integration.
