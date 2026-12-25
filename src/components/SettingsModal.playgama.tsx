@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Volume2, FileText, HelpCircle, Globe, Check, ArrowLeft, LogOut, Mail, ExternalLink } from 'lucide-react';
+import { X, Volume2, Music, FileText, HelpCircle, Globe, Check, ArrowLeft, LogOut, Mail, ExternalLink } from 'lucide-react';
 import { GameSettings } from '../types/game';
 import { SUPPORTED_LANGUAGES, getTranslation } from '../data/translations';
 import { playgamaService } from '../services/playgamaService';
@@ -115,15 +115,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <div className="px-3 py-3 bg-white/80 rounded-2xl border border-slate-100 shadow-sm space-y-2">
               <div className="flex items-center justify-between">
-                <span className="font-display font-black text-xs tracking-wide text-slate-800">MÚSICA DE FUNDO</span>
+                <span className="font-display font-black text-xs tracking-wide text-slate-800 flex items-center gap-2"><Music className="w-4 h-4 text-sky-600" />MÚSICA DE FUNDO</span>
+                <div className="flex items-center gap-2">
+                <span className={`text-[10px] font-black ${settings.musicEnabled ? 'text-emerald-600' : 'text-slate-400'}`}>{settings.musicEnabled ? 'LIGADA' : 'DESLIGADA'}</span>
                 <button
-                  onClick={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })}
+                  onClick={() => onUpdateSettings({ musicEnabled: !settings.musicEnabled })
                   className={`w-13 h-7 rounded-full transition-colors relative p-0.5 shadow-inner cursor-pointer ${settings.musicEnabled ? 'bg-sky-500' : 'bg-slate-300'}`}
                   style={{ width: '52px' }}
                   aria-label={settings.musicEnabled ? 'Desativar música' : 'Ativar música'}
                 >
                   <div className={`w-6 h-6 rounded-full bg-white shadow-md transition-transform transform ${settings.musicEnabled ? 'translate-x-6' : 'translate-x-0'}`} />
                 </button>
+                </div>
               </div>
               <label className="flex items-center gap-3 text-[11px] font-bold text-slate-600">
                 <span className="w-20">Volume da música</span>
