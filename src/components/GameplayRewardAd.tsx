@@ -38,19 +38,42 @@ interface GameplayRewardAdProps {
 }
 
 export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) => {
-  const [claims, setClaims] = useState(readDailyClaims);
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState('');
   const adManager = AdManager.getInstance();
   const playgamaEnabled = isPlaygamaWeb();
-  const available = playgamaEnabled ? playgamaService.isActivePlatform() : adManager.isRewardedAvailable();
+  const [claims, setClaims] = useState(() => playgamaEnabled ? 0 : readDailyClaims());
+  const [rewardedSupported, setRewardedSupported] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const available = playgamaEnabled ? rewardedSupported : adManager.isRewardedAvailable();
   const limitReached = claims >= DAILY_LIMIT;
 
   useEffect(() => {
-    const refreshAtMidnight = () => setClaims(readDailyClaims());
-    const timer = window.setInterval(refreshAtMidnight, 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
+    let cancelled = false;
+    const refresh = async () => {
+      if (playgamaEnabled) {
+        const ready = await playgamaService.init();
+        if (!ready) {
+          if (!cancelled) setRewardedSupported(false);
+          return;
+        }
+        const supported = playgamaService.isRewardedSupported();
+        const dailyClaims = await playgamaService.loadDailyRewardClaims(getTodayKey());
+        if (!cancelled) {
+          setRewardedSupported(supported);
+          setClaims(dailyClaims);
+        }
+      } else if (!cancelled) {
+        setClaims(readDailyClaims());
+      }
+    };
+
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(); }, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [playgamaEnabled]);
 
   const handleWatchAd = async () => {
     if (loading || limitReached || !available) return;
@@ -70,10 +93,14 @@ export const GameplayRewardAd: React.FC<GameplayRewardAdProps> = ({ onReward }) 
       }
 
       const nextClaims = claims + 1;
-      try {
-        getSafeLocalStorage()?.setItem(STORAGE_KEY, JSON.stringify({ date: getTodayKey(), claims: nextClaims }));
-      } catch {
-        // Ignore storage quota issues.
+      if (playgamaEnabled) {
+        await playgamaService.saveDailyRewardClaims(getTodayKey(), nextClaims);
+      } else {
+        try {
+          getSafeLocalStorage()?.setItem(STORAGE_KEY, JSON.stringify({ date: getTodayKey(), claims: nextClaims }));
+        } catch {
+          // Ignore storage quota issues in the standard web build.
+        }
       }
       setClaims(nextClaims);
       onReward(DAILY_REWARD);
