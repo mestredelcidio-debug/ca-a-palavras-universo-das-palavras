@@ -54,7 +54,7 @@ export const DEFAULT_PROFILE: UserProfile = {
 };
 
 export const DEFAULT_SETTINGS: GameSettings = {
-  language: 'pt',
+  language: 'en',
   soundEnabled: true,
   musicEnabled: false,
   sfxVolume: 0.6,
